@@ -15,6 +15,9 @@ export class AuthenticatedUserDto {
 
   @ApiProperty({ example: 'Bác sĩ thực hiện' })
   roleName!: string;
+
+  @ApiProperty({ example: 'Kế toán trưởng', required: false })
+  title?: string;
 }
 
 export class LoginResponseDto {

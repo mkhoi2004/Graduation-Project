@@ -108,10 +108,15 @@ const userAccounts = [
     fullName: 'Phạm Văn Kho',
     roleCode: 'WAREHOUSE_MANAGEMENT',
   },
-  // 6. Kế toán (1 tài khoản)
+  // 6. Kế toán (2 tài khoản: Kế toán trưởng & Nhân viên kế toán - cùng role ACCOUNTING_STAFF)
   {
     username: 'accounting',
     fullName: 'Hoàng Thị Kế Toán',
+    roleCode: 'ACCOUNTING_STAFF',
+  },
+  {
+    username: 'accounting-staff',
+    fullName: 'Đặng Thị Thu Ngân',
     roleCode: 'ACCOUNTING_STAFF',
   },
 ] as const;
@@ -668,6 +673,7 @@ async function main() {
   // 7. Accounting demo data. These records reference real demo patients, rooms,
   // services and suppliers above; no fabricated clinic legal identity is seeded.
   const accountingUser = await prisma.user.findUnique({ where: { username: 'accounting' } });
+  const accountingStaffUser = await prisma.user.findUnique({ where: { username: 'accounting-staff' } });
   const adminUser = await prisma.user.findUnique({ where: { username: 'admin' } });
 
   const seedEvent = await prisma.accountingEvent.upsert({
@@ -766,7 +772,7 @@ async function main() {
       supplierTaxCode: '0309988771',
       buyerName: 'PHÒNG KHÁM NHA KHOA DENTALCARE',
       buyerTaxCode: '0312345678',
-      buyerAddress: '123 Đường 3/2, Phường 11, Quận 10, TP. Hồ Chí Minh',
+      buyerAddress: '14/13/2 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh',
       goodsAmount: 5_000_000,
       taxAmount: 500_000,
       totalAmount: 5_500_000,
@@ -812,7 +818,11 @@ async function main() {
   // Cash Reconciliations
   await prisma.cashReconciliation.upsert({
     where: { businessDate_roomId: { businessDate: new Date('2026-10-18'), roomId: room01?.id ?? 1 } },
-    update: {},
+    update: {
+      recordedById: accountingStaffUser?.id ?? 1,
+      confirmedById: accountingUser?.id ?? adminUser?.id ?? 1,
+      confirmedAt: new Date('2026-10-18T18:00:00Z'),
+    },
     create: {
       businessDate: new Date('2026-10-18'),
       roomId: room01?.id ?? 1,
@@ -820,15 +830,19 @@ async function main() {
       calculatedBalance: 18_250_000,
       countedBalance: 18_250_000,
       differenceAmount: 0,
-      recordedById: accountingUser?.id ?? 1,
-      confirmedById: adminUser?.id ?? 1,
+      recordedById: accountingStaffUser?.id ?? 1,
+      confirmedById: accountingUser?.id ?? adminUser?.id ?? 1,
       confirmedAt: new Date('2026-10-18T18:00:00Z'),
     },
   });
 
   await prisma.cashReconciliation.upsert({
     where: { businessDate_roomId: { businessDate: new Date('2026-10-19'), roomId: room01?.id ?? 1 } },
-    update: {},
+    update: {
+      recordedById: accountingStaffUser?.id ?? 1,
+      confirmedById: null,
+      confirmedAt: null,
+    },
     create: {
       businessDate: new Date('2026-10-19'),
       roomId: room01?.id ?? 1,
@@ -837,7 +851,7 @@ async function main() {
       countedBalance: 19_400_000,
       differenceAmount: -50_000,
       reason: 'Thối thừa tiền lẻ cho bệnh nhân cạo vôi răng ca sáng',
-      recordedById: accountingUser?.id ?? 1,
+      recordedById: accountingStaffUser?.id ?? 1,
     },
   });
 
@@ -1024,6 +1038,12 @@ async function main() {
       department: 'Phòng Tài chính - Kế toán', joinDate: new Date('2024-02-01'), baseSalary: 18_000_000, fixedAllowance: 2_500_000,
       bankName: 'Vietinbank', bankAccountNumber: '101889900112', bankAccountName: 'HOANG THI KE TOAN', citizenId: '079090004455', insuranceCode: 'BH7901234576',
     },
+    {
+      code: 'NV-0011', username: 'accounting-staff', fullName: 'Đặng Thị Thu Ngân', gender: 'Nữ', phone: '0901000011',
+      dateOfBirth: new Date('1995-03-15'), email: 'nhanvien.ketoan@dentalcare.vn', title: 'Nhân viên kế toán tổng hợp & Kiểm quỹ',
+      department: 'Phòng Tài chính - Kế toán', joinDate: new Date('2024-03-01'), baseSalary: 10_500_000, fixedAllowance: 1_200_000,
+      bankName: 'Vietinbank', bankAccountNumber: '101889900113', bankAccountName: 'DANG THI THU NGAN', citizenId: '079095001122', insuranceCode: 'BH7901234577',
+    },
   ];
 
   const employeeMap = new Map<string, number>();
@@ -1112,7 +1132,7 @@ async function main() {
   // 4. Shift Assignments & Attendance Records for October & November 2026 (Mon - Sat, HR working hours: 08:00 - 17:30)
   const caHanhChinhId = shiftMap.get('CA_HANH_CHINH')!;
   const doctors = ['NV-0006', 'NV-0007', 'NV-0008'];
-  const baseStaff = ['NV-0001', 'NV-0002', 'NV-0003', 'NV-0004', 'NV-0005', 'NV-0009', 'NV-0010'];
+  const baseStaff = ['NV-0001', 'NV-0002', 'NV-0003', 'NV-0004', 'NV-0005', 'NV-0009', 'NV-0010', 'NV-0011'];
   const allStaffCodes = [...doctors, ...baseStaff];
 
   // Seed October 2026 (days 1 to 31, Mon - Sat)

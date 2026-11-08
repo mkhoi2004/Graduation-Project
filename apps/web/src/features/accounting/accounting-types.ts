@@ -156,6 +156,18 @@ export interface CashReconciliation {
   confirmedById?: number
   confirmedAt?: string
   createdAt?: string
+  recordedBy?: {
+    id: number
+    username: string
+    fullName: string
+    title?: string
+  } | null
+  confirmedBy?: {
+    id: number
+    username: string
+    fullName: string
+    title?: string
+  } | null
 }
 
 export interface AccountingPeriodLock {

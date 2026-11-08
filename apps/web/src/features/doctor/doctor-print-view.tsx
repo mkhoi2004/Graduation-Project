@@ -225,7 +225,7 @@ export function DoctorPrintView({
                   Chuyên khoa Răng - Hàm - Mặt &amp; Phục hình thẩm mỹ
                 </p>
                 <p className="text-[10px] text-slate-500">
-                  Địa chỉ: 123 Đường 3/2, Phường 11, Quận 10, TP. Hồ Chí Minh · Hotline: 1900 6868
+                  Địa chỉ: 14/13/2 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh · Hotline: 0375391221
                 </p>
                 <p className="text-[10px] font-semibold text-slate-600">
                   Giấy phép hoạt động SYT: 01234/SYT-GPHĐ

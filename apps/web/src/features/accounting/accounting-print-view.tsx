@@ -168,10 +168,10 @@ export function AccountingPrintView({
                       PHÒNG KHÁM NHA KHOA DENTALKHOI
                     </h2>
                     <p className="text-[11px] text-slate-500">
-                      Địa chỉ: 123 Đường 3/2, Phường 11, Quận 10, TP. Hồ Chí Minh
+                      Địa chỉ: 14/13/2 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh
                     </p>
                     <p className="text-[10px] text-slate-500">
-                      Hotline: 1900 6868 · MST: 0312345678 · Giấy phép SYT: 01234/SYT-GPHĐ
+                      Hotline: 0375391221 · MST: 0312345678 · Giấy phép SYT: 01234/SYT-GPHĐ
                     </p>
                     <p className="text-[10px] font-semibold text-slate-600">
                       Phòng Kế toán Tài chính

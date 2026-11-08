@@ -13,7 +13,8 @@ const demoAccounts = [
   ['reception', 'Tiếp nhận'],
   ['doctor-minh', 'Bác sĩ'],
   ['warehouse', 'Quản lý kho'],
-  ['accounting', 'Kế toán'],
+  ['accounting', 'Kế toán trưởng'],
+  ['accounting-staff', 'Nhân viên kế toán'],
 ] as const
 
 export function LoginPage() {

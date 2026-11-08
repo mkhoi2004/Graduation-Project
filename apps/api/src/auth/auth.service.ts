@@ -48,6 +48,7 @@ export class AuthService {
         fullName: user.fullName,
         role: user.role.code,
         roleName: user.role.name,
+        title: user.employee?.title ?? undefined,
       },
     };
   }
@@ -65,6 +66,7 @@ export class AuthService {
         fullName: user.fullName,
         role: user.role.code,
         roleName: user.role.name,
+        title: user.employee?.title ?? undefined,
       },
     };
   }

@@ -8,6 +8,7 @@ export interface AuthSession {
     fullName: string
     role: string
     roleName: string
+    title?: string
   }
 }
 

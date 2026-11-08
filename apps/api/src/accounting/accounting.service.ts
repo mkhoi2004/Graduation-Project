@@ -485,9 +485,57 @@ export class AccountingService {
   }
 
   async getReconciliations() {
-    return this.prisma.cashReconciliation.findMany({
+    const list = await this.prisma.cashReconciliation.findMany({
       orderBy: { businessDate: 'desc' },
     });
+    if (!this.prisma.user?.findMany || !list?.length) return list;
+
+    const userIds = Array.from(
+      new Set([
+        ...list.map((r: any) => r.recordedById),
+        ...list.map((r: any) => r.confirmedById).filter(Boolean),
+      ]),
+    );
+    if (userIds.length === 0) return list;
+
+    try {
+      const users = await this.prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: {
+          id: true,
+          username: true,
+          fullName: true,
+          employee: { select: { title: true } },
+        },
+      });
+      const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+
+      return list.map((r: any) => {
+        const recUser = userMap.get(r.recordedById);
+        const confUser = r.confirmedById ? userMap.get(r.confirmedById) : null;
+        return {
+          ...r,
+          recordedBy: recUser
+            ? {
+                id: recUser.id,
+                username: recUser.username,
+                fullName: recUser.fullName,
+                title: recUser.employee?.title ?? 'Nhân viên kế toán',
+              }
+            : null,
+          confirmedBy: confUser
+            ? {
+                id: confUser.id,
+                username: confUser.username,
+                fullName: confUser.fullName,
+                title: confUser.employee?.title ?? 'Kế toán trưởng',
+              }
+            : null,
+        };
+      });
+    } catch {
+      return list;
+    }
   }
 
   async getPeriodLocks() {
@@ -697,12 +745,32 @@ export class AccountingService {
   }
 
   async confirmReconciliation(id: number, actor: { id: number; role: string }) {
-    if (actor.role !== 'ACCOUNTING_STAFF') throw new BadRequestException('Chỉ Kế toán được xác nhận kiểm quỹ.');
+    if (!['ACCOUNTING_STAFF', 'ADMIN'].includes(actor.role)) {
+      throw new BadRequestException('Chỉ Kế toán hoặc Quản trị viên được xác nhận kiểm quỹ.');
+    }
     const record = await this.prisma.cashReconciliation.findUnique({ where: { id } });
     if (!record) throw new NotFoundException('Không tìm thấy biên bản kiểm quỹ.');
     if (record.recordedById === actor.id) throw new BadRequestException('Người xác nhận phải khác người nhập kiểm quỹ.');
     if (record.confirmedById) throw new BadRequestException('Biên bản kiểm quỹ đã được xác nhận.');
     await this.assertOpenPeriod(this.prisma, record.businessDate);
+
+    // Kế toán trưởng hoặc Quản trị viên mới có thẩm quyền duyệt biên bản kiểm quỹ
+    if (actor.role !== 'ADMIN' && this.prisma.employee?.findFirst) {
+      const actorEmployee = await this.prisma.employee.findFirst({
+        where: { userId: actor.id },
+      });
+      if (actorEmployee?.title) {
+        const titleLower = actorEmployee.title.toLowerCase();
+        const isChief =
+          titleLower.includes('kế toán trưởng') ||
+          titleLower.includes('trưởng') ||
+          titleLower.includes('quản lý');
+        if (!isChief) {
+          throw new BadRequestException('Chỉ Kế toán trưởng hoặc Quản trị viên mới có quyền phê duyệt biên bản kiểm quỹ.');
+        }
+      }
+    }
+
     return this.prisma.cashReconciliation.update({ where: { id }, data: {
       confirmedById: actor.id, confirmedAt: new Date(),
     } });

@@ -12,7 +12,7 @@ import {
   formatDate,
 } from './accounting-format'
 import type { Debt } from './accounting-types'
-import { Card, inputClass, Message, Modal, PageHeading, selectClass } from './accounting-ui'
+import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
 
 export function AccountingDebtsPage() {
   const [rows, setRows] = useState<Debt[]>([])
@@ -25,6 +25,9 @@ export function AccountingDebtsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [ageBucketFilter, setAgeBucketFilter] = useState<string>('')
   const [searchTerm, setSearchTerm] = useState('')
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
 
   // Payment modal state
   const [selectedDebt, setSelectedDebt] = useState<Debt | null>(null)
@@ -129,6 +132,10 @@ export function AccountingDebtsPage() {
     .filter((r) => r.ageBucket !== '0-30')
     .reduce((sum, r) => sum + r.remainingAmount, 0)
 
+  // Pagination
+  const pageSize = 10
+  const paginatedRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+
   // Aging counts
   const agingTotals = {
     '0-30': rows.filter((r) => r.ageBucket === '0-30').reduce((s, r) => s + r.remainingAmount, 0),
@@ -196,7 +203,10 @@ export function AccountingDebtsPage() {
             <button
               key={item.key}
               type="button"
-              onClick={() => setAgeBucketFilter(isSelected ? '' : item.key)}
+              onClick={() => {
+                setAgeBucketFilter(isSelected ? '' : item.key)
+                setCurrentPage(1)
+              }}
               className={`rounded-xl border p-3.5 text-center transition ${
                 isSelected
                   ? 'border-[#5546e8] bg-indigo-50/50 shadow-sm ring-2 ring-[#5546e8]/20'
@@ -221,7 +231,10 @@ export function AccountingDebtsPage() {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Tìm mã công nợ / chứng từ..."
               className={`${inputClass} pl-9`}
             />
@@ -230,7 +243,10 @@ export function AccountingDebtsPage() {
           <div>
             <select
               value={debtTypeFilter}
-              onChange={(e) => setDebtTypeFilter(e.target.value)}
+              onChange={(e) => {
+                setDebtTypeFilter(e.target.value)
+                setCurrentPage(1)
+              }}
               className={selectClass}
             >
               <option value="">Tất cả loại công nợ</option>
@@ -242,7 +258,10 @@ export function AccountingDebtsPage() {
           <div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setCurrentPage(1)
+              }}
               className={selectClass}
             >
               <option value="">Tất cả trạng thái nợ</option>
@@ -264,6 +283,7 @@ export function AccountingDebtsPage() {
                   setStatusFilter('')
                   setAgeBucketFilter('')
                   setSearchTerm('')
+                  setCurrentPage(1)
                 }}
                 className="text-xs font-bold text-[#5546e8] hover:underline"
               >
@@ -293,7 +313,7 @@ export function AccountingDebtsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredRows.map((row) => {
+              {paginatedRows.map((row) => {
                 const isReceivable = row.debtType === 'PATIENT_RECEIVABLE'
                 return (
                   <tr key={row.id} className="hover:bg-slate-50/70">
@@ -404,6 +424,13 @@ export function AccountingDebtsPage() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredRows.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </Card>
 
       {/* MODAL THANH TOÁN CÔNG NỢ */}

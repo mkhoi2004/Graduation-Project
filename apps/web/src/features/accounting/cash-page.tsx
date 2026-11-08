@@ -22,7 +22,7 @@ import {
   methodLabel,
 } from './accounting-format'
 import type { AccountingEntry } from './accounting-types'
-import { Card, inputClass, Message, Modal, PageHeading, selectClass } from './accounting-ui'
+import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
 import { AccountingPrintView } from './accounting-print-view'
 import { clinicRooms } from '../reception/reception-data'
 
@@ -39,6 +39,9 @@ export function AccountingCashPage() {
   const [categoryFilter, setCategoryFilter] = useState('')
   const [methodFilter, setMethodFilter] = useState('')
   const [roomFilter, setRoomFilter] = useState('')
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
 
   // Modals state
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false)
@@ -223,6 +226,10 @@ export function AccountingCashPage() {
     .filter((r) => r.direction === 'OUT')
     .reduce((sum, r) => sum + r.totalAmount, 0)
 
+  // Pagination
+  const pageSize = 10
+  const paginatedRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+
   return (
     <div className="space-y-6">
       <PageHeading
@@ -247,7 +254,10 @@ export function AccountingCashPage() {
       <div className="flex border-b border-slate-200">
         <button
           type="button"
-          onClick={() => setActiveTab('CASH')}
+          onClick={() => {
+            setActiveTab('CASH')
+            setCurrentPage(1)
+          }}
           className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-bold transition ${
             activeTab === 'CASH'
               ? 'border-[#5546e8] text-[#5546e8]'
@@ -259,7 +269,10 @@ export function AccountingCashPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('LOSS')}
+          onClick={() => {
+            setActiveTab('LOSS')
+            setCurrentPage(1)
+          }}
           className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-bold transition ${
             activeTab === 'LOSS'
               ? 'border-rose-600 text-rose-600'
@@ -280,7 +293,10 @@ export function AccountingCashPage() {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Tìm mã số, lý do, mã GD..."
               className={`${inputClass} pl-9`}
             />
@@ -291,7 +307,10 @@ export function AccountingCashPage() {
             <div>
               <select
                 value={directionFilter}
-                onChange={(e) => setDirectionFilter(e.target.value as any)}
+                onChange={(e) => {
+                  setDirectionFilter(e.target.value as any)
+                  setCurrentPage(1)
+                }}
                 className={selectClass}
               >
                 <option value="ALL">Tất cả chiều (Vào &amp; Ra)</option>
@@ -306,7 +325,10 @@ export function AccountingCashPage() {
             <div>
               <select
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value)
+                  setCurrentPage(1)
+                }}
                 className={selectClass}
               >
                 <option value="">Tất cả nhóm</option>
@@ -333,7 +355,10 @@ export function AccountingCashPage() {
           <div>
             <select
               value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}
+              onChange={(e) => {
+                setMethodFilter(e.target.value)
+                setCurrentPage(1)
+              }}
               className={selectClass}
             >
               <option value="">Tất cả hình thức</option>
@@ -349,7 +374,10 @@ export function AccountingCashPage() {
           <div>
             <select
               value={roomFilter}
-              onChange={(e) => setRoomFilter(e.target.value)}
+              onChange={(e) => {
+                setRoomFilter(e.target.value)
+                setCurrentPage(1)
+              }}
               className={selectClass}
             >
               <option value="">Tất cả phòng khám</option>
@@ -408,7 +436,7 @@ export function AccountingCashPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredRows.map((row) => {
+              {paginatedRows.map((row) => {
                 const docBadge = documentStatusBadge(row.documentStatus)
                 return (
                   <tr key={row.id} className="hover:bg-slate-50/70">
@@ -547,6 +575,13 @@ export function AccountingCashPage() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredRows.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </Card>
 
       {/* MODAL LẬP PHIẾU CHI */}

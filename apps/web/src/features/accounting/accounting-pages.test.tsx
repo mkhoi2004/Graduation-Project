@@ -166,7 +166,7 @@ const mockInvoices: SupplierInvoice[] = [
     supplierTaxCode: '0309988771',
     buyerName: 'PHÒNG KHÁM NHA KHOA DENTALKHOI',
     buyerTaxCode: '0312345678',
-    buyerAddress: '123 Đường 3/2, Phường 11, Quận 10, TP. Hồ Chí Minh',
+    buyerAddress: '14/13/2 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh',
     goodsAmount: 10000000,
     taxAmount: 800000,
     totalAmount: 10800000,
@@ -440,5 +440,52 @@ describe('Accounting Feature Pages', () => {
     await user.click(confirmBtn)
 
     expect(accountingApi.approveWarehouseReceipt).toHaveBeenCalledWith(101)
+  })
+
+  it('7. Cash Page supports pagination with 10 rows per page', async () => {
+    const user = userEvent.setup()
+    const fifteenEntries: AccountingEntry[] = Array.from({ length: 15 }, (_, i) => ({
+      id: i + 1,
+      sourceCode: `PT-TEST-${String(i + 1).padStart(3, '0')}`,
+      ledgerView: 'CASH',
+      direction: 'IN',
+      category: 'TREATMENT_COLLECTION',
+      paymentMethod: 'CASH',
+      preTaxAmount: 100000,
+      taxRate: 0,
+      taxAmount: 0,
+      totalAmount: 100000,
+      affectsCash: true,
+      effectiveDate: '2026-10-19T00:00:00.000Z',
+      sourceType: 'PATIENT_RECEIPT',
+      status: 'ACTIVE',
+    }))
+
+    vi.spyOn(accountingApi, 'fetchCash').mockResolvedValue(fifteenEntries)
+
+    render(
+      <MemoryRouter initialEntries={['/accounting/cash']}>
+        <Routes>
+          <Route path="/accounting/cash" element={<AccountingCashPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    // Page 1: Check first item and 10th item exist
+    expect(await screen.findByText('PT-TEST-001')).toBeInTheDocument()
+    expect(screen.getByText('PT-TEST-010')).toBeInTheDocument()
+    // 11th item should not be on page 1
+    expect(screen.queryByText('PT-TEST-011')).not.toBeInTheDocument()
+    expect(screen.getByTestId('pagination-info')).toHaveTextContent('1 - 10 trên tổng số 15 bản ghi')
+
+    // Click "Sau" or page 2
+    const nextBtn = screen.getByRole('button', { name: /Trang sau/i })
+    await user.click(nextBtn)
+
+    // Page 2: 11th item should now be visible, 1st item should be gone
+    expect(screen.getByText('PT-TEST-011')).toBeInTheDocument()
+    expect(screen.getByText('PT-TEST-015')).toBeInTheDocument()
+    expect(screen.queryByText('PT-TEST-001')).not.toBeInTheDocument()
+    expect(screen.getByTestId('pagination-info')).toHaveTextContent('11 - 15 trên tổng số 15 bản ghi')
   })
 })

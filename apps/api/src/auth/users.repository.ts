@@ -11,6 +11,9 @@ export interface AuthUser {
     code: string;
     name: string;
   };
+  employee?: {
+    title: string;
+  } | null;
 }
 
 export abstract class UsersRepository {
@@ -48,6 +51,11 @@ export class PrismaUsersRepository implements UsersRepository {
             name: true,
           },
         },
+        employee: {
+          select: {
+            title: true,
+          },
+        },
       },
     });
   }
@@ -68,6 +76,11 @@ export class PrismaUsersRepository implements UsersRepository {
           select: {
             code: true,
             name: true,
+          },
+        },
+        employee: {
+          select: {
+            title: true,
           },
         },
       },

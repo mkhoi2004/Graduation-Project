@@ -24,13 +24,19 @@ import type {
   CashReconciliation,
   RefundRequest,
 } from './accounting-types'
-import { Card, inputClass, Message, Modal, PageHeading, selectClass } from './accounting-ui'
+import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
 import { getSession } from '@/lib/auth-session'
 import { clinicRooms } from '../reception/reception-data'
 
 export function AccountingControlsPage() {
   const session = getSession()
   const isAdmin = session?.user?.role === 'ADMIN'
+  const userTitle = session?.user?.title || ''
+  const isChiefAccountant =
+    isAdmin ||
+    userTitle.toLowerCase().includes('kế toán trưởng') ||
+    userTitle.toLowerCase().includes('trưởng') ||
+    session?.user?.username === 'accounting'
 
   const [activeTab, setActiveTab] = useState<'RECONCILE' | 'LOCKS' | 'REFUNDS' | 'AUDIT'>('RECONCILE')
   const [reconciliations, setReconciliations] = useState<CashReconciliation[]>([])
@@ -40,6 +46,18 @@ export function AccountingControlsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+
+  // Pagination for tabs
+  const [reconcilePage, setReconcilePage] = useState(1)
+  const [locksPage, setLocksPage] = useState(1)
+  const [refundsPage, setRefundsPage] = useState(1)
+  const [auditPage, setAuditPage] = useState(1)
+
+  const pageSize = 10
+  const paginatedReconciliations = reconciliations.slice((reconcilePage - 1) * pageSize, reconcilePage * pageSize)
+  const paginatedLocks = periodLocks.slice((locksPage - 1) * pageSize, locksPage * pageSize)
+  const paginatedRefunds = refunds.slice((refundsPage - 1) * pageSize, refundsPage * pageSize)
+  const paginatedAuditLogs = auditLogs.slice((auditPage - 1) * pageSize, auditPage * pageSize)
 
   // Reconcile modal
   const [isReconcileModalOpen, setIsReconcileModalOpen] = useState(false)
@@ -113,7 +131,7 @@ export function AccountingControlsPage() {
         countedBalance: Number(countedBalance),
         reason: reconcileReason || undefined,
       })
-      setMessage('Đã lập biên bản kiểm quỹ tiền mặt thành công. Chờ người thứ 2 xác nhận.')
+      setMessage('Đã lập biên bản kiểm quỹ tiền mặt thành công. Biên bản đang chờ Kế toán trưởng phê duyệt.')
       setIsReconcileModalOpen(false)
       void loadData()
     } catch (err) {
@@ -127,7 +145,7 @@ export function AccountingControlsPage() {
     setMessage('')
     try {
       await confirmReconciliation(id)
-      setMessage('Đã xác nhận biên bản kiểm quỹ tiền mặt thành công.')
+      setMessage('Kế toán trưởng đã xác nhận duyệt biên bản kiểm quỹ tiền mặt thành công.')
       void loadData()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi khi xác nhận kiểm quỹ.')
@@ -234,13 +252,24 @@ export function AccountingControlsPage() {
       {/* TAB 1: KIỂM QUỸ TIỀN MẶT */}
       {activeTab === 'RECONCILE' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                Biên bản kiểm kê số dư tiền mặt cuối ngày
-              </h2>
-              <p className="text-xs text-slate-500">
-                Số cuối ngày trước là số đầu ngày sau · Tách người kiểm đếm và người xác nhận
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-900">
+                  Biên bản kiểm kê số dư tiền mặt cuối ngày
+                </h2>
+                {isChiefAccountant ? (
+                  <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[10px] font-bold text-purple-700">
+                    Kế toán trưởng: Thẩm quyền duyệt
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                    Nhân viên kế toán: Lập biên bản kiểm quỹ
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Quy trình SoD: Nhân viên kế toán kiểm kê số dư thực tế ➔ Kế toán trưởng kiểm tra & phê duyệt biên bản
               </p>
             </div>
             <button
@@ -248,7 +277,7 @@ export function AccountingControlsPage() {
               onClick={() => setIsReconcileModalOpen(true)}
               className="rounded-xl bg-[#5546e8] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#4335d6]"
             >
-              Lập biên bản kiểm quỹ
+              + Lập biên bản kiểm quỹ
             </button>
           </div>
 
@@ -259,17 +288,19 @@ export function AccountingControlsPage() {
                   <tr>
                     <th className="p-3">Ngày kiểm</th>
                     <th className="p-3">Phòng khám</th>
-                    <th className="p-3 text-right">Số dư đầu ngày</th>
-                    <th className="p-3 text-right">Số dư sổ sách</th>
-                    <th className="p-3 text-right">Số thực tế kiểm</th>
+                    <th className="p-3 text-right">Số dư đầu</th>
+                    <th className="p-3 text-right">Số sổ sách</th>
+                    <th className="p-3 text-right">Số thực tế</th>
                     <th className="p-3 text-right">Chênh lệch</th>
                     <th className="p-3">Lý do chênh lệch</th>
+                    <th className="p-3">Người lập</th>
+                    <th className="p-3">Người duyệt</th>
                     <th className="p-3 text-center">Trạng thái</th>
                     <th className="p-3 text-center">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {reconciliations.map((rec) => {
+                  {paginatedReconciliations.map((rec) => {
                     const isBalanced = rec.differenceAmount === 0
                     const isConfirmed = !!rec.confirmedAt
                     return (
@@ -306,6 +337,33 @@ export function AccountingControlsPage() {
                         <td className="p-3 max-w-[200px] truncate text-slate-600" title={rec.reason}>
                           {rec.reason || (isBalanced ? 'Cân khớp hoàn toàn' : '—')}
                         </td>
+                        <td className="p-3">
+                          <p className="font-semibold text-slate-800">
+                            {rec.recordedBy?.fullName ?? (rec.recordedById === session?.user?.id ? session.user.fullName : `NV #${rec.recordedById}`)}
+                            {rec.recordedById === session?.user?.id && (
+                              <span className="ml-1 text-[10px] font-normal text-indigo-600">(Bạn)</span>
+                            )}
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            {rec.recordedBy?.title ?? 'Nhân viên kế toán'}
+                          </p>
+                        </td>
+                        <td className="p-3">
+                          {isConfirmed ? (
+                            <div>
+                              <p className="font-semibold text-slate-800">
+                                {rec.confirmedBy?.fullName ?? `NV #${rec.confirmedById}`}
+                              </p>
+                              <p className="text-[10px] text-emerald-600 font-medium">
+                                {rec.confirmedBy?.title ?? 'Kế toán trưởng'}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] italic text-amber-600">
+                              Chờ Kế toán trưởng duyệt
+                            </span>
+                          )}
+                        </td>
                         <td className="p-3 text-center">
                           {isConfirmed ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -315,19 +373,37 @@ export function AccountingControlsPage() {
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                               <Clock className="size-3" />
-                              Chờ người duyệt
+                              Chờ duyệt
                             </span>
                           )}
                         </td>
                         <td className="p-3 text-center">
-                          {!isConfirmed && (
+                          {isConfirmed ? (
+                            <span className="text-[11px] font-medium text-slate-400">
+                              Hoàn tất
+                            </span>
+                          ) : rec.recordedById === session?.user?.id ? (
+                            <span
+                              className="inline-block rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-semibold text-amber-700"
+                              title="Bạn là người lập biên bản này. Vui lòng chờ Kế toán trưởng phê duyệt."
+                            >
+                              Chờ Kế toán trưởng duyệt
+                            </span>
+                          ) : isChiefAccountant ? (
                             <button
                               type="button"
                               onClick={() => handleConfirmReconcile(rec.id)}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-700"
+                              className="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-700 transition"
                             >
-                              Xác nhận duyệt
+                              Kế toán trưởng duyệt
                             </button>
+                          ) : (
+                            <span
+                              className="text-[11px] text-slate-400 italic"
+                              title="Chỉ tài khoản Kế toán trưởng mới có thẩm quyền phê duyệt biên bản này."
+                            >
+                              Cần Kế toán trưởng duyệt
+                            </span>
                           )}
                         </td>
                       </tr>
@@ -336,7 +412,7 @@ export function AccountingControlsPage() {
 
                   {!loading && reconciliations.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="py-12 text-center text-slate-400">
+                      <td colSpan={11} className="py-12 text-center text-slate-400">
                         Chưa có biên bản kiểm quỹ tiền mặt nào.
                       </td>
                     </tr>
@@ -344,6 +420,13 @@ export function AccountingControlsPage() {
                 </tbody>
               </table>
             </div>
+
+            <Pagination
+              currentPage={reconcilePage}
+              totalItems={reconciliations.length}
+              pageSize={pageSize}
+              onPageChange={setReconcilePage}
+            />
           </Card>
         </div>
       )}
@@ -381,7 +464,7 @@ export function AccountingControlsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {periodLocks.map((lock) => (
+                  {paginatedLocks.map((lock) => (
                     <tr key={lock.id} className="hover:bg-slate-50/70">
                       <td className="p-3 font-bold text-slate-900">
                         Tháng {String(lock.month).padStart(2, '0')}/{lock.year}
@@ -407,6 +490,13 @@ export function AccountingControlsPage() {
                 </tbody>
               </table>
             </div>
+
+            <Pagination
+              currentPage={locksPage}
+              totalItems={periodLocks.length}
+              pageSize={pageSize}
+              onPageChange={setLocksPage}
+            />
           </Card>
         </div>
       )}
@@ -438,7 +528,7 @@ export function AccountingControlsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {refunds.map((ref) => {
+                  {paginatedRefunds.map((ref) => {
                     const isPending = ref.status === 'PENDING_APPROVAL'
                     return (
                       <tr key={ref.id} className="hover:bg-slate-50/70">
@@ -494,6 +584,13 @@ export function AccountingControlsPage() {
                 </tbody>
               </table>
             </div>
+
+            <Pagination
+              currentPage={refundsPage}
+              totalItems={refunds.length}
+              pageSize={pageSize}
+              onPageChange={setRefundsPage}
+            />
           </Card>
         </div>
       )}
@@ -523,7 +620,7 @@ export function AccountingControlsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {auditLogs.map((log) => (
+                  {paginatedAuditLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-slate-50/70">
                       <td className="p-3 text-slate-500 font-mono text-[11px]">
                         {formatDateTime(log.createdAt)}
@@ -553,6 +650,13 @@ export function AccountingControlsPage() {
                 </tbody>
               </table>
             </div>
+
+            <Pagination
+              currentPage={auditPage}
+              totalItems={auditLogs.length}
+              pageSize={pageSize}
+              onPageChange={setAuditPage}
+            />
           </Card>
         </div>
       )}
@@ -624,6 +728,10 @@ export function AccountingControlsPage() {
               placeholder="Ghi rõ lý do nếu số tiền mặt thực tế lệch với số tính toán..."
               className={inputClass}
             />
+          </div>
+
+          <div className="rounded-lg bg-blue-50/80 p-2.5 text-xs text-blue-700">
+            <strong>Nguyên tắc SoD:</strong> Bạn ({session?.user?.fullName || 'Người lập'}) sẽ lập biên bản kiểm kê số dư. Sau khi lập, biên bản sẽ chuyển đến Kế toán trưởng để kiểm tra và duyệt xác nhận.
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">

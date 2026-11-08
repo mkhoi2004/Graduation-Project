@@ -208,8 +208,8 @@ export function PersonnelPrintView({
                     <h2 className="text-sm font-extrabold tracking-tight text-[#5546e8]">
                       PHÒNG KHÁM NHA KHOA DENTALKHOI
                     </h2>
-                    <p className="text-[11px] text-slate-500">123 Đường 3/2, Phường 11, Quận 10, TP. Hồ Chí Minh</p>
-                    <p className="text-[10px] text-slate-500">Hotline: 1900 6868 · MST: 0312345678</p>
+                    <p className="text-[11px] text-slate-500">14/13/2 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh</p>
+                    <p className="text-[10px] text-slate-500">Hotline: 0375391221 · MST: 0312345678</p>
                     <p className="text-[10px] font-semibold text-slate-600">Phòng Hành chính - Nhân sự &amp; Tiền lương</p>
                   </div>
                 </div>

@@ -16,7 +16,7 @@ import {
 import { fetchOverview, fetchPerformanceDetails } from './accounting-api'
 import { categoryLabel, formatCurrency, methodLabel } from './accounting-format'
 import type { AccountingOverview, PerformanceDetail } from './accounting-types'
-import { Card, PageHeading, selectClass } from './accounting-ui'
+import { Card, PageHeading, Pagination, selectClass } from './accounting-ui'
 import { clinicRooms, dentalServices, doctors } from '../reception/reception-data'
 
 function getPresetDates(preset: 'today' | 'week' | 'month' | 'quarter' | 'all') {
@@ -67,6 +67,10 @@ export function AccountingOverviewPage() {
   const [roomId, setRoomId] = useState<string>('')
   const [serviceType, setServiceType] = useState<string>('')
   const [supplyType, setSupplyType] = useState<string>('')
+
+  // Pagination for detail breakdown tables
+  const [servicePage, setServicePage] = useState(1)
+  const [doctorPage, setDoctorPage] = useState(1)
 
   const handlePresetChange = (preset: 'today' | 'week' | 'month' | 'quarter' | 'all') => {
     setDatePreset(preset)
@@ -531,7 +535,9 @@ export function AccountingOverviewPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(perfDetail?.byService ?? []).map((s) => {
+                    {(perfDetail?.byService ?? [])
+                      .slice((servicePage - 1) * 10, servicePage * 10)
+                      .map((s) => {
                       const svcInfo = dentalServices.find((ds) => String(ds.id) === String(s.serviceId))
                       return (
                         <tr key={s.serviceId} className="hover:bg-slate-50/60">
@@ -557,6 +563,12 @@ export function AccountingOverviewPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={servicePage}
+                totalItems={(perfDetail?.byService ?? []).length}
+                pageSize={10}
+                onPageChange={setServicePage}
+              />
             </Card>
 
             <Card>
@@ -578,7 +590,9 @@ export function AccountingOverviewPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(perfDetail?.byDoctor ?? []).map((d) => {
+                    {(perfDetail?.byDoctor ?? [])
+                      .slice((doctorPage - 1) * 10, doctorPage * 10)
+                      .map((d) => {
                       const docInfo = doctors.find((dc) => String(dc.id) === String(d.doctorId))
                       return (
                         <tr key={d.doctorId} className="hover:bg-slate-50/60">
@@ -604,6 +618,12 @@ export function AccountingOverviewPage() {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={doctorPage}
+                totalItems={(perfDetail?.byDoctor ?? []).length}
+                pageSize={10}
+                onPageChange={setDoctorPage}
+              />
             </Card>
           </div>
         )}

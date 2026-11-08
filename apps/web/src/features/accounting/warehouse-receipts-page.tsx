@@ -17,7 +17,7 @@ import {
 } from './accounting-api'
 import { formatCurrency, formatDateTime } from './accounting-format'
 import type { WarehouseReceiptDocument } from './accounting-types'
-import { Card, Message, Modal, PageHeading } from './accounting-ui'
+import { Card, Message, Modal, PageHeading, Pagination } from './accounting-ui'
 
 export function AccountingWarehouseReceiptsPage() {
   const [documents, setDocuments] = useState<WarehouseReceiptDocument[]>([])
@@ -30,6 +30,9 @@ export function AccountingWarehouseReceiptsPage() {
   // Filters
   const [statusFilter, setStatusFilter] = useState<'PENDING_APPROVAL' | 'POSTED' | 'REJECTED' | 'ALL'>('PENDING_APPROVAL')
   const [search, setSearch] = useState('')
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
 
   // Modals
   const [approveModalDoc, setApproveModalDoc] = useState<WarehouseReceiptDocument | null>(null)
@@ -57,6 +60,7 @@ export function AccountingWarehouseReceiptsPage() {
   useEffect(() => {
     let active = true
     setLoading(true)
+    setCurrentPage(1)
     fetchWarehouseReceipts({
       status: statusFilter === 'ALL' ? undefined : statusFilter,
       search: search.trim() || undefined,
@@ -127,6 +131,10 @@ export function AccountingWarehouseReceiptsPage() {
   const pendingTotalValue = documents
     .filter((d) => d.status === 'PENDING_APPROVAL')
     .reduce((sum, d) => sum + (d.totalAmount || 0), 0)
+
+  // Pagination
+  const pageSize = 10
+  const paginatedDocuments = documents.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   return (
     <div className="space-y-6">
@@ -261,7 +269,7 @@ export function AccountingWarehouseReceiptsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {documents.map((doc) => {
+          {paginatedDocuments.map((doc) => {
             const isPending = doc.status === 'PENDING_APPROVAL'
             const isPosted = doc.status === 'POSTED'
             const isRejected = doc.status === 'REJECTED'
@@ -487,6 +495,14 @@ export function AccountingWarehouseReceiptsPage() {
               </Card>
             )
           })}
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={documents.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            className="rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+          />
         </div>
       )}
 

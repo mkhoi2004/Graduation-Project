@@ -251,6 +251,23 @@ describe('AccountingService source ingestion', () => {
     await expect(service.confirmReconciliation(110, { id: 5, role: 'ACCOUNTING_STAFF' })).rejects.toThrow('Người xác nhận phải khác người nhập');
   });
 
+  it('rejects confirmation if employee is not a chief accountant or admin', async () => {
+    prisma.cashReconciliation.findUnique.mockResolvedValue({ id: 110, recordedById: 5, confirmedById: null, businessDate: new Date('2026-10-18') });
+    prisma.accountingPeriodLock.findUnique.mockResolvedValue(null);
+    prisma.employee = { findFirst: vi.fn().mockResolvedValue({ title: 'Nhân viên kế toán tổng hợp' }) };
+    await expect(service.confirmReconciliation(110, { id: 6, role: 'ACCOUNTING_STAFF' })).rejects.toThrow('Chỉ Kế toán trưởng hoặc Quản trị viên');
+  });
+
+  it('allows chief accountant to confirm cash reconciliation', async () => {
+    prisma.cashReconciliation.findUnique.mockResolvedValue({ id: 110, recordedById: 5, confirmedById: null, businessDate: new Date('2026-10-18') });
+    prisma.accountingPeriodLock.findUnique.mockResolvedValue(null);
+    prisma.employee = { findFirst: vi.fn().mockResolvedValue({ title: 'Kế toán trưởng phụ trách Tài chính' }) };
+    prisma.cashReconciliation.update.mockResolvedValue({ id: 110, confirmedById: 6 });
+
+    const res = await service.confirmReconciliation(110, { id: 6, role: 'ACCOUNTING_STAFF' });
+    expect(res).toEqual({ id: 110, confirmedById: 6 });
+  });
+
   describe('warehouse receipt approvals by accounting', () => {
     it('returns warehouse receipts and count summary', async () => {
       prisma.stockDocument.findMany.mockResolvedValue([

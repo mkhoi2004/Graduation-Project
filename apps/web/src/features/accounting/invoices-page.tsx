@@ -9,12 +9,13 @@ import {
 import { createInvoice, fetchPendingStockDocuments, fetchSupplierInvoices } from './accounting-api'
 import { formatCurrency, formatDate } from './accounting-format'
 import type { PendingStockDocument, SupplierInvoice } from './accounting-types'
-import { Card, inputClass, Message, Modal, PageHeading, selectClass } from './accounting-ui'
+import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
 
 const CLINIC_INFO = {
   name: 'PHÒNG KHÁM NHA KHOA DENTALKHOI',
   taxCode: '0312345678',
-  address: '123 Đường 3/2, Phường 11, Quận 10, TP. Hồ Chí Minh',
+  address: '14/13/2 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh',
+  phone: '0375391221',
 }
 
 export function AccountingInvoicesPage() {
@@ -41,6 +42,9 @@ export function AccountingInvoicesPage() {
   // Search filter
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
 
   const loadData = async () => {
     setLoading(true)
@@ -174,6 +178,10 @@ export function AccountingInvoicesPage() {
     return true
   })
 
+  // Pagination
+  const pageSize = 10
+  const paginatedInvoices = filteredInvoices.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+
   // Overdue pending docs (> 7 days)
   const overdueDocs = pendingDocs.filter((d) => d.isOverdue)
 
@@ -241,7 +249,10 @@ export function AccountingInvoicesPage() {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Tìm số hóa đơn, ký hiệu, MST NCC..."
               className={`${inputClass} pl-9`}
             />
@@ -250,7 +261,10 @@ export function AccountingInvoicesPage() {
           <div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setCurrentPage(1)
+              }}
               className={selectClass}
             >
               <option value="">Tất cả trạng thái chứng từ</option>
@@ -270,6 +284,7 @@ export function AccountingInvoicesPage() {
                 onClick={() => {
                   setSearchTerm('')
                   setStatusFilter('')
+                  setCurrentPage(1)
                 }}
                 className="text-xs font-bold text-[#5546e8] hover:underline"
               >
@@ -297,7 +312,7 @@ export function AccountingInvoicesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredInvoices.map((inv) => {
+              {paginatedInvoices.map((inv) => {
                 const isValid = inv.documentStatus === 'VALID'
                 return (
                   <tr key={inv.id} className="hover:bg-slate-50/70">
@@ -391,6 +406,13 @@ export function AccountingInvoicesPage() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredInvoices.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </Card>
 
       {/* MODAL THÊM HÓA ĐƠN NCC */}

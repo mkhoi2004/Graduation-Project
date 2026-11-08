@@ -44,7 +44,10 @@ export function AccountingLayout({ session }: { session: AuthSession }) {
       <div className="flex items-center gap-3"><img src="/Logo.png" alt="DentalKhoi" className="h-10 w-auto object-contain" /><div><p className="font-bold">DentalKhoi</p><p className="text-xs text-slate-400">Phân hệ Kế toán quản trị</p></div></div>
       <div className="flex items-center gap-3">
         <AttendanceHeaderWidget session={session} />
-        <div className="hidden text-right sm:block"><p className="text-sm font-semibold">{session.user.fullName}</p><p className="text-xs text-slate-400">{session.user.roleName}</p></div>
+        <div className="hidden text-right sm:block">
+          <p className="text-sm font-semibold">{session.user.fullName}</p>
+          <p className="text-xs text-slate-400">{session.user.title || session.user.roleName}</p>
+        </div>
         <button aria-label="Đăng xuất" onClick={handleLogout} className="grid size-10 place-items-center rounded-xl border border-slate-200"><LogOut className="size-4" /></button>
       </div>
     </div></header>
