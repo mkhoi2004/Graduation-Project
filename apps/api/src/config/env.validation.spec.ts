@@ -46,4 +46,17 @@ describe('validateEnvironment', () => {
       }),
     ).toThrow(/JWT_SECRET/);
   });
+
+  it('rejects default dev JWT secret when running in production mode', () => {
+    expect(() =>
+      validateEnvironment({
+        NODE_ENV: 'production',
+        DATABASE_URL:
+          'sqlserver://DESKTOP-F5CFA0D:1433;database=Graduation-Project;integratedSecurity=true;trustServerCertificate=true;schema=dbo',
+        JWT_SECRET: 'local-development-secret-change-before-production',
+        API_PORT: '3000',
+        FRONTEND_URL: 'http://localhost:5173',
+      }),
+    ).toThrow(/JWT_SECRET must not use development default values in production mode/);
+  });
 });

@@ -357,6 +357,33 @@ describe('Personnel & HR Feature Pages', () => {
     });
   });
 
+  it('3b. AttendancePage merges scheduled shifts into daily attendance board as Chưa Check-in', async () => {
+    vi.mocked(personnelApi.getShiftAssignments).mockResolvedValue([
+      {
+        id: 99,
+        employeeId: 6,
+        shiftId: 1,
+        date: '2026-11-08',
+        roomId: 1,
+        employee: mockEmployees[0],
+        shift: { id: 1, code: 'CA_SANG', name: 'Ca sáng', startTime: '08:00', endTime: '12:00', shiftType: 'REGULAR', isActive: true },
+        room: { id: 1, name: 'Phòng khám 01' },
+      },
+    ]);
+    vi.mocked(personnelApi.getAttendance).mockResolvedValue([]);
+
+    render(
+      <BrowserRouter>
+        <AttendancePage />
+      </BrowserRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Chưa Check-in \(Ca sáng\)/i)).toBeInTheDocument();
+      expect(screen.getByText('HR Chấm công')).toBeInTheDocument();
+    });
+  });
+
   it('4. PayrollPage renders payroll cards, employee items, and opens A5 print preview', async () => {
     render(
       <BrowserRouter>

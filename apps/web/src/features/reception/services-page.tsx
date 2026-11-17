@@ -28,6 +28,14 @@ export function ServicesPage() {
   const categories = useMemo(() => [...new Set(masterData.services.map((service) => service.category))], [masterData.services])
   const selectedDoctor = masterData.doctors.find((doctor) => doctor.id === intake?.doctorId)
 
+  useEffect(() => {
+    if (requestedId && selectableIntakes.some((item) => item.id === requestedId)) {
+      setSelectedId(requestedId)
+    } else if (!selectedId && selectableIntakes.length > 0) {
+      setSelectedId(selectableIntakes[0].id)
+    }
+  }, [requestedId, selectableIntakes, selectedId])
+
   useEffect(() => { fetchMasterData().then(setMasterData).catch(() => setMasterData(fallbackMasterData)) }, [])
 
   function update(patch: Partial<NonNullable<typeof intake>>) {
@@ -69,8 +77,29 @@ export function ServicesPage() {
     <PageTitle eyebrow="Bước 3" title="Dịch vụ & điều phối" description="Chọn dịch vụ và bác sĩ; phòng khám tự động lấy theo ca trực hôm nay." />
     {!selectableIntakes.length ? <EmptyState icon={<Stethoscope className="size-6" />} title="Không có phiếu đang chỉnh sửa" description="Tạo phiếu tiếp nhận mới; hồ sơ đã chuyển bác sĩ được khóa để bảo toàn dữ liệu." action={<Link to="/reception/intakes/new" className="inline-flex h-10 items-center rounded-xl bg-[#5546e8] px-4 text-sm font-semibold text-white">Tạo phiếu tiếp nhận</Link>} /> : <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
       <section className="space-y-5">
-        <label className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><span className={labelClass}>Phiếu đang thao tác</span><select value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className={inputClass}>{selectableIntakes.map((item) => <option key={item.id} value={item.id}>{item.id} · {patients.find((patient) => patient.id === item.patientId)?.fullName}</option>)}</select></label>
+        <label className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><span className={labelClass}>Phiếu đang thao tác</span><select value={selectedId} onChange={(event) => setSelectedId(event.target.value)} className={inputClass}>{selectableIntakes.map((item) => {
+          const patientName = patients.find((patient) => patient.id === item.patientId)?.fullName ?? 'Bệnh nhân'
+          const serviceTag = item.services?.length ? `·  Đã có ${item.services.length} dịch vụ` : '· Chưa có dịch vụ'
+          return <option key={item.id} value={item.id}>{item.id} · {patientName} {serviceTag}</option>
+        })}</select></label>
         {locked ? <p className="rounded-2xl bg-emerald-50 px-5 py-4 font-bold text-emerald-800">Đã cấp STT {intake?.queueNumber}. Dịch vụ, bác sĩ, phòng và mức ưu tiên đã được khóa.</p> : null}
+        {intake?.services && intake.services.length > 0 ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm text-emerald-900 flex items-center justify-between shadow-sm">
+            <div>
+              <p className="font-bold flex items-center gap-1.5 text-emerald-800">
+                <Check className="size-4 text-emerald-600" />
+                Phiếu đã được chọn trước {intake.services.length} dịch vụ từ Đặt lịch trực tuyến:
+              </p>
+              <p className="text-xs text-emerald-700 mt-1 font-medium">
+                {intake.services.map((s) => {
+                  const sInfo = masterData.services.find((m) => m.id === s.serviceId)
+                  return sInfo ? `${sInfo.name} (x${s.quantity})` : s.serviceId
+                }).join(', ')}
+              </p>
+            </div>
+            <span className="font-bold text-emerald-900 text-base">{formatCurrency(total)}</span>
+          </div>
+        ) : null}
         {categories.map((category) => <div key={category} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"><h3 className="font-bold text-slate-900">{category}</h3><div className="mt-4 grid gap-3 md:grid-cols-2">{masterData.services.filter((service) => service.category === category).map((service) => { const count = quantity(service.id); return <article key={service.id} className={`rounded-2xl border p-4 ${count ? 'border-[#6657e8] bg-[#faf9ff]' : 'border-slate-100 bg-slate-50/60'}`}><div className="flex items-start justify-between gap-3"><div><h4 className="font-semibold text-slate-800">{service.name}</h4><p className="mt-1 text-xs text-slate-400">{service.unit}</p></div>{count ? <Check className="size-5 text-[#6657e8]" /> : null}</div><div className="mt-4 flex items-center justify-between"><p className="font-bold text-[#5546e8]">{formatCurrency(service.price)}</p><div className="flex items-center gap-2"><button type="button" aria-label={`Giảm ${service.name}`} onClick={() => changeQuantity(service.id, count - 1)} disabled={locked || !count} className="grid size-8 place-items-center rounded-lg border bg-white disabled:opacity-40"><Minus className="size-3.5" /></button><span className="w-5 text-center text-sm font-bold">{count}</span><button type="button" aria-label={`Thêm ${service.name}`} onClick={() => changeQuantity(service.id, count + 1)} disabled={locked} className="grid size-8 place-items-center rounded-lg bg-[#5546e8] text-white disabled:opacity-40"><Plus className="size-3.5" /></button></div></div></article> })}</div></div>)}
       </section>
       <aside className="h-fit space-y-5 xl:sticky xl:top-5"><div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm"><h3 className="font-bold">Điều phối khám</h3>{error ? <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}<div className="mt-5 space-y-4">

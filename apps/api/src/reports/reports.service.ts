@@ -83,7 +83,7 @@ export class ReportsService {
     fs.writeFileSync(filePath, buffer);
 
     const relativePath = path.join('Report', safeFolder, safeFileName).replace(/\\/g, '/');
-    const relativeUrl = `/reports/${encodeURIComponent(safeFolder)}/${encodeURIComponent(safeFileName)}`;
+    const relativeUrl = `/api/reports/${encodeURIComponent(safeFolder)}/${encodeURIComponent(safeFileName)}`;
 
     return {
       success: true,
@@ -124,7 +124,7 @@ export class ReportsService {
               fileName: f.name,
               fullPath: filePath,
               relativePath: path.join('Report', folderName, f.name).replace(/\\/g, '/'),
-              url: `/reports/${encodeURIComponent(folderName)}/${encodeURIComponent(f.name)}`,
+              url: `/api/reports/${encodeURIComponent(folderName)}/${encodeURIComponent(f.name)}`,
               size: stat.size,
               createdAt: stat.birthtime.toISOString(),
               fileType: ext.replace('.', ''),

@@ -14,6 +14,7 @@ import { WarehouseModule } from './warehouse/warehouse.module.js';
 import { AccountingModule } from './accounting/accounting.module.js';
 import { PersonnelModule } from './personnel/personnel.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { AiAssistantModule } from './ai-assistant/ai-assistant.module.js';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { ReportsModule } from './reports/reports.module.js';
     AccountingModule,
     PersonnelModule,
     ReportsModule,
+    AiAssistantModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
   ],
   controllers: [AppController],

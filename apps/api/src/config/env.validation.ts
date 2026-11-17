@@ -49,6 +49,15 @@ export function validateEnvironment(
     throw new Error(`Invalid environment configuration: ${errors.toString()}`);
   }
 
+  if (config.NODE_ENV === 'production') {
+    if (
+      environment.JWT_SECRET === 'local-development-secret-change-before-production' ||
+      environment.JWT_SECRET === 'replace-with-a-long-random-secret-before-production'
+    ) {
+      throw new Error('JWT_SECRET must not use development default values in production mode.');
+    }
+  }
+
   return Object.assign({}, config, {
     DATABASE_URL: environment.DATABASE_URL,
     JWT_SECRET: environment.JWT_SECRET,

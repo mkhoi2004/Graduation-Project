@@ -1680,3 +1680,21 @@ model RoleConfiguration {
   updatedById Int?
   updatedAt   DateTime @default(now()) @db.DateTime2
 }
+
+model AiConsultationKnowledge {
+  id                 Int      @id @default(autoincrement())
+  category           String   @db.NVarChar(100)
+  triggerKeywords    String   @db.NVarChar(500)
+  patientQuery       String   @db.NVarChar(500)
+  followUpQuestion   String?  @db.NVarChar(500)
+  recommendedService String?  @db.NVarChar(150)
+  estimatedPrice     String?  @db.NVarChar(100)
+  clinicalAdvice     String   @db.NVarChar(Max)
+  urgencyLevel       String   @default("Thường") @db.VarChar(20)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now()) @db.DateTime2
+  updatedAt          DateTime @updatedAt @db.DateTime2
+
+  @@index([category])
+  @@index([isActive])
+}

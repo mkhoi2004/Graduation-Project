@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -36,8 +36,12 @@ export function AttendancePage() {
   const [activeTab, setActiveTab] = useState<'attendance' | 'summary' | 'shifts'>('attendance');
 
   // Filters
-  const [selectedMonth, setSelectedMonth] = useState(10);
-  const [selectedYear, setSelectedYear] = useState(2026);
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [selectedDay, setSelectedDay] = useState<number>(0);
   const [filterEmployeeId, setFilterEmployeeId] = useState<number>(0);
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
 
@@ -115,9 +119,15 @@ export function AttendancePage() {
   const loadData = async () => {
     try {
       setLoading(true);
+      const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+      const monthStart = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-01`;
+      const monthEnd = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}T23:59:59.999Z`;
+
       const [shiftList, assignList, attList, summaryData, empList] = await Promise.all([
         personnelApi.getShifts(),
         personnelApi.getShiftAssignments({
+          startDate: monthStart,
+          endDate: monthEnd,
           employeeId: filterEmployeeId || undefined,
         }),
         personnelApi.getAttendance({
@@ -180,6 +190,8 @@ export function AttendancePage() {
   const handleAssignShift = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const assignedEmp = employees.find((em) => em.id === Number(assignForm.employeeId));
+      const assignedShift = shifts.find((sh) => sh.id === Number(assignForm.shiftId));
       await personnelApi.assignShift({
         employeeId: Number(assignForm.employeeId),
         shiftId: Number(assignForm.shiftId),
@@ -187,24 +199,39 @@ export function AttendancePage() {
         roomId: Number(assignForm.roomId),
         note: assignForm.note,
       });
-      setMessage({ text: 'Phân ca làm việc thành công!' });
+
+      const [sYear, sMonth] = assignForm.date.split('-').map(Number);
+      setSelectedYear(sYear);
+      setSelectedMonth(sMonth);
+      setFilterEmployeeId(Number(assignForm.employeeId));
+
+      setMessage({
+        text: `Phân ca "${assignedShift?.name || 'mới'}" cho ${assignedEmp?.fullName || 'nhân viên'} ngày ${formatDate(assignForm.date)} thành công! Đang hiển thị lịch của nhân viên.`,
+        error: false,
+      });
       setShowAssignModal(false);
-      loadData();
+      setActiveTab('shifts');
+      setShiftPage(1);
+      await loadData();
     } catch (err: any) {
-      setMessage({ text: err.message, error: true });
+      setMessage({
+        text: `${err.message} — Bạn có thể chuyển sang tab "Lịch Phân Ca & Danh Mục Ca" để kiểm tra các ca đã phân.`,
+        error: true,
+      });
     }
   };
 
   const handleOpenAdjustModal = (att?: AttendanceRecord) => {
     if (att) {
+      const schedShift = (att as any).scheduledShift;
       setAdjustForm({
-        id: att.id,
+        id: att.id > 0 ? att.id : undefined,
         employeeId: att.employeeId,
         employeeName: att.employee.fullName,
         employeeCode: att.employee.code,
         date: att.date.split('T')[0],
-        checkInTime: att.checkInTime || '09:00',
-        checkOutTime: att.checkOutTime || '18:00',
+        checkInTime: att.checkInTime || schedShift?.startTime || '08:00',
+        checkOutTime: att.checkOutTime || schedShift?.endTime || '17:30',
         leaveType: att.leaveType || '',
         reason: att.adjustmentReason || '',
         note: att.note || '',
@@ -313,7 +340,7 @@ export function AttendancePage() {
       a.employee.code,
       `"${a.employee.fullName.replace(/"/g, '""')}"`,
       `"${a.employee.title}"`,
-      `"${a.employee.room?.name || 'Chung'}"`,
+      `"${(a as any).scheduledRoom?.name || a.employee.room?.name || 'Chung'}"`,
       `"${getStatusLabel(a.status)}"`,
       a.checkInTime || '',
       a.checkOutTime || '',
@@ -321,8 +348,8 @@ export function AttendancePage() {
       a.workUnits || 0,
       a.lateMinutes || 0,
       a.overtimeHours || 0,
-      a.source === 'HR' ? 'HR nhập/sửa' : 'Tự Check-in/out',
-      a.approvalStatus || 'APPROVED',
+      a.id < 0 ? 'Lịch phân ca' : a.source === 'HR' ? 'HR nhập/sửa' : 'Tự Check-in/out',
+      a.id < 0 ? 'Đã xếp lịch' : a.approvalStatus || 'APPROVED',
       `"${(a.adjustmentReason || '').replace(/"/g, '""')}"`,
       `"${(a.note || '').replace(/"/g, '""')}"`,
     ]);
@@ -374,6 +401,10 @@ export function AttendancePage() {
     } else if (s === 'NGHI_KHONG_LUONG' || (s === 'ON_LEAVE' && att.leaveType === 'UNPAID_LEAVE')) {
       badgeClass = 'border border-slate-300 bg-slate-100 text-slate-800';
       label = 'Nghỉ không lương';
+    } else if (s === 'CHUA_CHECK_IN') {
+      badgeClass = 'border border-amber-300 bg-amber-50 text-amber-900 font-semibold';
+      const shiftName = (att as any).scheduledShift?.name;
+      label = shiftName ? `Chưa Check-in (${shiftName})` : 'Chưa Check-in';
     }
 
     return (
@@ -393,17 +424,79 @@ export function AttendancePage() {
     );
   };
 
+  // Merge scheduled shifts that haven't checked in yet into daily attendance view
+  const combinedAttendance = useMemo(() => {
+    const existingKeys = new Set(
+      attendance.map((a) => `${a.employeeId}_${a.date.split('T')[0]}`)
+    );
+
+    const scheduledRecords: AttendanceRecord[] = assignments
+      .filter((sa) => {
+        const saDateStr = sa.date.split('T')[0];
+        return !existingKeys.has(`${sa.employeeId}_${saDateStr}`);
+      })
+      .map((sa) => ({
+        id: -sa.id,
+        employeeId: sa.employeeId,
+        date: sa.date,
+        status: 'CHUA_CHECK_IN',
+        checkInTime: undefined,
+        checkOutTime: undefined,
+        sessionCount: 0,
+        workUnits: 0,
+        lateMinutes: 0,
+        overtimeHours: 0,
+        source: 'HR' as const,
+        isAdjusted: false,
+        approvalStatus: 'APPROVED' as const,
+        hasLeaveConflict: false,
+        isOnDuty: sa.shift.shiftType === 'ON_DUTY',
+        isLocked: false,
+        note: `Lịch phân ca: ${sa.shift.name} (${sa.shift.startTime} - ${sa.shift.endTime})`,
+        employee: sa.employee || employees.find((e) => e.id === sa.employeeId) || {
+          id: sa.employeeId,
+          code: `NV-${sa.employeeId}`,
+          fullName: 'Nhân viên',
+          title: '',
+        },
+        scheduledShift: sa.shift,
+        scheduledRoom: sa.room,
+      } as AttendanceRecord & { scheduledShift?: WorkShift; scheduledRoom?: any }));
+
+    return [...attendance, ...scheduledRecords].sort((a, b) => {
+      const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return a.employeeId - b.employeeId;
+    });
+  }, [attendance, assignments, employees]);
+
   // Filter attendance records
-  const filteredAttendance = attendance.filter((a) => {
+  const filteredAttendance = combinedAttendance.filter((a) => {
+    if (selectedDay > 0) {
+      const day = parseInt(a.date.split('T')[0].split('-')[2], 10);
+      if (day !== selectedDay) return false;
+    }
     if (filterStatus === 'ALL') return true;
+    if (filterStatus === 'CHUA_CHECK_IN') return a.status === 'CHUA_CHECK_IN';
     if (filterStatus === 'PENDING_APPROVAL') return a.approvalStatus === 'PENDING_APPROVAL';
     if (filterStatus === 'HAS_CONFLICT') return a.hasLeaveConflict;
     return a.status === filterStatus;
   });
 
+  // Filter assignments for Tab 3
+  const filteredAssignments = useMemo(() => {
+    return assignments.filter((sa) => {
+      if (selectedDay > 0) {
+        const day = parseInt(sa.date.split('T')[0].split('-')[2], 10);
+        if (day !== selectedDay) return false;
+      }
+      return true;
+    });
+  }, [assignments, selectedDay]);
+
   const paginatedAttendance = filteredAttendance.slice((attPage - 1) * pageSize, attPage * pageSize);
   const paginatedSummary = summaryList.slice((summaryPage - 1) * pageSize, summaryPage * pageSize);
-  const paginatedAssignments = assignments.slice((shiftPage - 1) * pageSize, shiftPage * pageSize);
+  const paginatedAssignments = filteredAssignments.slice((shiftPage - 1) * pageSize, shiftPage * pageSize);
 
   return (
     <div className="space-y-6">
@@ -445,7 +538,29 @@ export function AttendancePage() {
         }
       />
 
-      {message && <Message value={message.text} error={message.error} />}
+      {message && (
+        <div className="space-y-2">
+          <Message value={message.text} error={message.error} />
+          {message.error && message.text.includes('đã được phân ca') && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              <div className="flex items-center gap-2">
+                <Clock className="size-4 text-amber-600 shrink-0" />
+                <span>Ca làm việc này đã có trong hệ thống. Bạn có thể chuyển sang xem danh sách phân ca:</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('shifts');
+                  if (assignForm.employeeId) setFilterEmployeeId(Number(assignForm.employeeId));
+                }}
+                className="rounded-lg bg-amber-600 px-3 py-1 font-bold text-white shadow-xs hover:bg-amber-700 transition"
+              >
+                Xem tại Lịch Phân Ca &rarr;
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Tabs Navigation */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
@@ -459,7 +574,7 @@ export function AttendancePage() {
             }`}
           >
             <CalendarCheck className="size-4" />
-            Bảng Chấm Công Hàng Ngày ({attendance.length})
+            Bảng Chấm Công Hàng Ngày ({filteredAttendance.length})
           </button>
           <button
             onClick={() => setActiveTab('summary')}
@@ -481,15 +596,18 @@ export function AttendancePage() {
             }`}
           >
             <Clock className="size-4" />
-            Lịch Phân Ca & Danh Mục Ca ({assignments.length})
+            Lịch Phân Ca & Danh Mục Ca ({filteredAssignments.length})
           </button>
         </div>
 
-        {/* Global Filters: Month, Year, Employee */}
+        {/* Global Filters: Month, Year, Day, Employee, Status */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <select
             value={selectedMonth}
-            onChange={(e) => setSelectedMonth(Number(e.target.value))}
+            onChange={(e) => {
+              setSelectedMonth(Number(e.target.value));
+              setSelectedDay(0);
+            }}
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-800"
           >
             {[...Array(12)].map((_, i) => (
@@ -501,11 +619,34 @@ export function AttendancePage() {
 
           <select
             value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
+            onChange={(e) => {
+              setSelectedYear(Number(e.target.value));
+              setSelectedDay(0);
+            }}
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-800"
           >
             <option value={2026}>Năm 2026</option>
             <option value={2025}>Năm 2025</option>
+          </select>
+
+          <select
+            value={selectedDay}
+            onChange={(e) => {
+              setSelectedDay(Number(e.target.value));
+              setAttPage(1);
+              setShiftPage(1);
+            }}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800"
+          >
+            <option value={0}>Cả tháng</option>
+            {selectedMonth === (now.getMonth() + 1) && selectedYear === now.getFullYear() && (
+              <option value={now.getDate()}>Hôm nay (Ngày {now.getDate()})</option>
+            )}
+            {[...Array(new Date(selectedYear, selectedMonth, 0).getDate())].map((_, i) => (
+              <option key={i + 1} value={i + 1}>
+                Ngày {i + 1}
+              </option>
+            ))}
           </select>
 
           <select
@@ -528,6 +669,7 @@ export function AttendancePage() {
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800"
             >
               <option value="ALL">Tất cả trạng thái</option>
+              <option value="CHUA_CHECK_IN">Chưa Check-in (Theo lịch phân ca)</option>
               <option value="DU_NGAY">Đủ ngày (2 buổi)</option>
               <option value="DANG_LAM">Đang làm</option>
               <option value="CHI_SANG">Chỉ buổi sáng</option>
@@ -574,7 +716,27 @@ export function AttendancePage() {
                 ) : paginatedAttendance.length === 0 ? (
                   <tr>
                     <td colSpan={12} className="py-12 text-center text-slate-400">
-                      Chưa có bản ghi chấm công phù hợp bộ lọc trong tháng {selectedMonth}/{selectedYear}.
+                      <div className="mx-auto max-w-md space-y-2">
+                        <Clock className="size-8 mx-auto text-slate-300" />
+                        <p className="font-semibold text-slate-700">
+                          Chưa có bản ghi chấm công phù hợp bộ lọc trong tháng {selectedMonth}/{selectedYear}.
+                        </p>
+                        {filteredAssignments.length > 0 && (
+                          <div className="pt-2">
+                            <p className="text-xs text-slate-500 mb-2">
+                              Đang có <strong className="text-indigo-600">{filteredAssignments.length} ca trực</strong> đã được phân lịch trong kỳ này.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('shifts')}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition"
+                            >
+                              <Clock className="size-3.5" />
+                              Xem tab Lịch Phân Ca & Danh Mục Ca ({filteredAssignments.length})
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -596,14 +758,22 @@ export function AttendancePage() {
                           <p className="font-bold text-slate-900">{att.employee.fullName}</p>
                           <p className="font-mono text-[11px] text-indigo-600">{att.employee.code}</p>
                         </td>
-                        <td className="px-4 py-3 text-slate-600">{att.employee.room?.name || '—'}</td>
+                        <td className="px-4 py-3 text-slate-600">{(att as any).scheduledRoom?.name || att.employee.room?.name || '—'}</td>
                         <td className="px-4 py-3">{renderStatusBadge(att)}</td>
                         <td className="px-4 py-3 font-mono text-slate-800">
-                          {att.checkInTime || '—'} &rarr; {att.checkOutTime || '—'}
-                          {att.originalCheckInTime && att.originalCheckInTime !== att.checkInTime && (
-                            <span className="block text-[10px] text-slate-400 line-through">
-                              Gốc: {att.originalCheckInTime}
+                          {att.status === 'CHUA_CHECK_IN' && (att as any).scheduledShift ? (
+                            <span className="font-mono text-slate-400 text-xs italic">
+                              Kế hoạch: {(att as any).scheduledShift.startTime} - {(att as any).scheduledShift.endTime}
                             </span>
+                          ) : (
+                            <>
+                              {att.checkInTime || '—'} &rarr; {att.checkOutTime || '—'}
+                              {att.originalCheckInTime && att.originalCheckInTime !== att.checkInTime && (
+                                <span className="block text-[10px] text-slate-400 line-through">
+                                  Gốc: {att.originalCheckInTime}
+                                </span>
+                              )}
+                            </>
                           )}
                         </td>
                         <td className="px-4 py-3 text-center font-bold text-slate-700">{att.sessionCount ?? 0}</td>
@@ -627,17 +797,29 @@ export function AttendancePage() {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-[11px] text-slate-600">
-                            {att.source === 'HR' ? 'HR nhập/sửa' : 'Tự Check-in/out'}
-                          </span>
-                          {att.isAdjusted && (
-                            <span className="ml-1 rounded bg-slate-200 px-1 py-0.5 text-[9px] font-bold text-slate-700">
-                              Đã chỉnh
+                          {att.id < 0 ? (
+                            <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                              Lịch phân ca
                             </span>
+                          ) : (
+                            <>
+                              <span className="text-[11px] text-slate-600">
+                                {att.source === 'HR' ? 'HR nhập/sửa' : 'Tự Check-in/out'}
+                              </span>
+                              {att.isAdjusted && (
+                                <span className="ml-1 rounded bg-slate-200 px-1 py-0.5 text-[9px] font-bold text-slate-700">
+                                  Đã chỉnh
+                                </span>
+                              )}
+                            </>
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          {isPending ? (
+                          {att.id < 0 ? (
+                            <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                              Đã xếp lịch
+                            </span>
+                          ) : isPending ? (
                             <div className="flex items-center gap-1">
                               <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
                                 Chờ duyệt
@@ -674,7 +856,15 @@ export function AttendancePage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-center">
-                          {att.isLocked ? (
+                          {att.id < 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAdjustModal(att)}
+                              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 shadow-2xs hover:bg-indigo-100"
+                            >
+                              HR Chấm công
+                            </button>
+                          ) : att.isLocked ? (
                             <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                               <Lock className="size-3" /> Khóa
                             </span>
@@ -893,30 +1083,40 @@ export function AttendancePage() {
                       </td>
                     </tr>
                   ) : (
-                    paginatedAssignments.map((sa) => (
-                      <tr key={sa.id} className="transition hover:bg-slate-50/60">
-                        <td className="px-4 py-3 font-mono font-semibold text-slate-700">{formatDate(sa.date)}</td>
-                        <td className="px-4 py-3 font-mono font-bold text-indigo-600">{sa.employee.code}</td>
-                        <td className="px-4 py-3 font-bold text-slate-900">{sa.employee.fullName}</td>
-                        <td className="px-4 py-3 text-slate-800">{sa.shift.name}</td>
-                        <td className="px-4 py-3 font-mono text-slate-600">
-                          {sa.shift.startTime} - {sa.shift.endTime}
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-indigo-700">
-                          {sa.room?.name || 'Toàn phòng khám'}
-                        </td>
-                      </tr>
-                    ))
+                    paginatedAssignments.map((sa) => {
+                      const isToday = sa.date.split('T')[0] === new Date().toISOString().split('T')[0];
+                      return (
+                        <tr key={sa.id} className={`transition hover:bg-slate-50/60 ${isToday ? 'bg-indigo-50/40 font-semibold' : ''}`}>
+                          <td className="px-4 py-3 font-mono font-semibold text-slate-700">
+                            {formatDate(sa.date)}
+                            {isToday && (
+                              <span className="ml-2 inline-flex items-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                                Hôm nay
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono font-bold text-indigo-600">{sa.employee.code}</td>
+                          <td className="px-4 py-3 font-bold text-slate-900">{sa.employee.fullName}</td>
+                          <td className="px-4 py-3 text-slate-800">{sa.shift.name}</td>
+                          <td className="px-4 py-3 font-mono text-slate-600">
+                            {sa.shift.startTime} - {sa.shift.endTime}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-indigo-700">
+                            {sa.room?.name || 'Toàn phòng khám'}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
             </div>
 
-            {assignments.length > 0 && (
+            {filteredAssignments.length > 0 && (
               <div className="border-t border-slate-100 p-3">
                 <PaginationBar
                   currentPage={shiftPage}
-                  totalItems={assignments.length}
+                  totalItems={filteredAssignments.length}
                   pageSize={pageSize}
                   onPageChange={setShiftPage}
                   itemName="ca trực"

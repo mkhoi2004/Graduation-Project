@@ -783,7 +783,13 @@ export class PersonnelService {
     if (params?.startDate || params?.endDate) {
       where.date = {};
       if (params.startDate) where.date.gte = new Date(params.startDate);
-      if (params.endDate) where.date.lte = new Date(params.endDate);
+      if (params.endDate) {
+        const end = new Date(params.endDate);
+        if (params.endDate.length === 10) {
+          end.setUTCHours(23, 59, 59, 999);
+        }
+        where.date.lte = end;
+      }
     }
 
     return this.prisma.shiftAssignment.findMany({
@@ -1339,7 +1345,13 @@ export class PersonnelService {
     if (params?.startDate || params?.endDate) {
       where.date = {};
       if (params.startDate) where.date.gte = new Date(params.startDate);
-      if (params.endDate) where.date.lte = new Date(params.endDate);
+      if (params.endDate) {
+        const end = new Date(params.endDate);
+        if (params.endDate.length === 10) {
+          end.setUTCHours(23, 59, 59, 999);
+        }
+        where.date.lte = end;
+      }
     } else if (params?.year && params?.month) {
       const start = new Date(Date.UTC(params.year, params.month - 1, 1));
       const end = new Date(Date.UTC(params.year, params.month, 0, 23, 59, 59));

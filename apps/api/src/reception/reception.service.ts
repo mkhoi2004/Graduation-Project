@@ -502,13 +502,51 @@ export class ReceptionService {
       },
     });
 
+    // Kế thừa dịch vụ từ phiếu đặt lịch trực tuyến nếu có
+    const existingOnlineDrafts = await this.prisma.intake.findMany({
+      where: {
+        patientId: patient.id,
+        code: { startsWith: todayPrefix },
+        status: 'DRAFT',
+        services: { some: {} },
+      },
+      include: {
+        services: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 1,
+    });
+    const existingOnlineDraft = existingOnlineDrafts[0];
+
+    const inheritedServices: Array<{ serviceId: string; quantity: number }> = [];
+    if (existingOnlineDraft && existingOnlineDraft.services.length > 0) {
+      for (const item of existingOnlineDraft.services) {
+        await this.prisma.intakeService.create({
+          data: {
+            intakeId: intake.id,
+            serviceId: item.serviceId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            amount: item.amount,
+          },
+        });
+      }
+      const createdServices = await this.prisma.intakeService.findMany({
+        where: { intakeId: intake.id },
+        include: { service: true },
+      });
+      inheritedServices.push(
+        ...createdServices.map((s) => ({ serviceId: s.service.code, quantity: s.quantity })),
+      );
+    }
+
     return {
       id: intake.code,
       patientId: patient.code,
       symptoms: intake.symptoms,
       priority: intake.priority as 'Thường' | 'Ưu tiên',
       priorityReason: intake.priorityReason ?? undefined,
-      services: [],
+      services: inheritedServices,
       roomId: '',
       doctorId: '',
       status: intake.status as 'DRAFT',

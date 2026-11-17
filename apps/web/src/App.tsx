@@ -32,6 +32,7 @@ import { AttendancePage } from '@/features/personnel/attendance-page'
 import { WorkingHoursPage } from '@/features/personnel/working-hours-page'
 import { PayrollPage } from '@/features/personnel/payroll-page'
 import { IncentivePage } from '@/features/personnel/incentive-page'
+import { CustomerBookingPage } from '@/features/customer-portal/customer-booking-page'
 
 function ProtectedRoleRoute({ role, title }: { role: string; title: string }) {
   const { session } = useAuth()
@@ -99,6 +100,9 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<PublicLoginRoute />} />
       <Route path="/login" element={<PublicLoginRoute />} />
+      <Route path="/booking" element={<CustomerBookingPage />} />
+      <Route path="/customer" element={<CustomerBookingPage />} />
+      <Route path="/dat-lich" element={<CustomerBookingPage />} />
       <Route path="/admin" element={<ProtectedRoleRoute role="ADMIN" title="Quản trị viên" />} />
       <Route path="/reception" element={<ProtectedReceptionRoute />}>
         <Route index element={<ReceptionDashboard />} />

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { type AuthSession } from '@/lib/auth-session'
@@ -118,7 +118,19 @@ export function LoginPage() {
               </div>
             </div>
 
-            <p className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+            <div className="mt-6 rounded-2xl border border-indigo-100 bg-[#f7f6ff] p-4 text-center">
+              <p className="text-xs font-semibold text-slate-600">Dành cho Khách hàng & Bệnh nhân:</p>
+              <Link
+                to="/booking"
+                className="mt-2 inline-flex items-center gap-2 rounded-xl bg-[#5546e8] px-4 py-2 text-xs font-bold text-white shadow-md shadow-[#5546e8]/25 hover:bg-[#4738d4] transition"
+              >
+                <Sparkles className="size-3.5 text-yellow-300" />
+                <span>Đặt lịch khám & Tư vấn AI trực tuyến</span>
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
+
+            <p className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-400">
               <ShieldCheck className="size-4 text-emerald-500" aria-hidden="true" />
               Dữ liệu đăng nhập được bảo vệ và mã hóa
             </p>
