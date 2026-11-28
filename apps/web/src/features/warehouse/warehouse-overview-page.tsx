@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { disposeBatch, fetchOverview, type Overview } from './warehouse-api'
 
-const formatMoney = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' đ'
+const formatMoney = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' VNĐ'
 
 export function WarehouseOverviewPage() {
   const navigate = useNavigate()
@@ -101,7 +101,6 @@ export function WarehouseOverviewPage() {
   return (
     <section className="space-y-8">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[.2em] text-[#6657e8]">Kho vật tư y tế</p>
         <h1 className="mt-1 text-3xl font-bold tracking-[-.04em] text-slate-900">Tổng quan kho</h1>
         <p className="mt-1 text-sm text-slate-500">
           Theo dõi tổng giá trị tài sản kho, cơ cấu theo 3 nhóm vật tư và kiểm soát hạn dùng.
@@ -375,10 +374,22 @@ export function WarehouseOverviewPage() {
                           ? 'bg-blue-50 text-blue-700'
                           : doc.status === 'CANCELLED'
                           ? 'bg-red-50 text-red-700'
+                          : doc.status === 'REJECTED'
+                          ? 'bg-amber-50 text-amber-700'
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {doc.status}
+                      {doc.status === 'POSTED'
+                        ? 'Đã ghi sổ'
+                        : doc.status === 'CANCELLED'
+                        ? 'Đã hủy'
+                        : doc.status === 'REJECTED'
+                        ? 'Kế toán từ chối'
+                        : doc.status === 'PRINTED'
+                        ? 'Đã in'
+                        : doc.status === 'DRAFT'
+                        ? 'Bản nháp'
+                        : doc.status}
                     </span>
                   </div>
                 </div>

@@ -61,6 +61,11 @@ export class CreateExpenseDto {
   @IsOptional() @IsInt() roomId?: number;
   @IsDateString() effectiveDate!: string;
   @IsString() @IsNotEmpty() reason!: string;
+  @IsOptional() @IsIn(['VALID', 'PENDING', 'NOT_REQUIRED']) documentStatus?: 'VALID' | 'PENDING' | 'NOT_REQUIRED';
+}
+
+export class UpdateEntryDocumentStatusDto {
+  @IsIn(['VALID', 'NOT_REQUIRED']) documentStatus!: 'VALID' | 'NOT_REQUIRED';
 }
 
 export class RejectWarehouseReceiptDto {

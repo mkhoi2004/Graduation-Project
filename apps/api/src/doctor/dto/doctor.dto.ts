@@ -4,6 +4,7 @@ import { IsArray, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLeng
 
 export class SupplyUsageItemDto {
   @ApiProperty({ example: 12, description: 'Dòng dịch vụ tiếp nhận sử dụng vật tư này' })
+  @Type(() => Number)
   @IsInt()
   intakeServiceId!: number;
 

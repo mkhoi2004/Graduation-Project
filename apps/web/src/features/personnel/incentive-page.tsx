@@ -68,7 +68,7 @@ export function IncentivePage() {
     <div>
       <PageHeading
         title="Quản Lý Thưởng Theo Dịch Vụ Nha Khoa"
-        description="Tính thưởng 5% cho bác sĩ thực hiện và 5% cho nhân viên tiếp nhận trên từng dòng dịch vụ hoàn thành"
+        description="Tính thưởng 2% cho bác sĩ thực hiện và 2% cho nhân viên tiếp nhận trên từng dòng dịch vụ hoàn thành"
         action={
           <button
             onClick={handleSync}
@@ -102,7 +102,7 @@ export function IncentivePage() {
               <Stethoscope className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-500 uppercase">Thưởng Bác sĩ (5%)</p>
+              <p className="text-xs font-bold text-slate-500 uppercase">Thưởng Bác sĩ (2%)</p>
               <p className="font-mono text-xl font-bold text-slate-900">{formatVnd(doctorTotal)}</p>
             </div>
           </div>
@@ -115,7 +115,7 @@ export function IncentivePage() {
               <UserCheck className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-500 uppercase">Thưởng Tiếp nhận (5%)</p>
+              <p className="text-xs font-bold text-slate-500 uppercase">Thưởng Tiếp nhận (2%)</p>
               <p className="font-mono text-xl font-bold text-slate-900">{formatVnd(receptionTotal)}</p>
             </div>
           </div>
@@ -132,12 +132,12 @@ export function IncentivePage() {
             <p className="mt-0.5 text-slate-600">Thưởng tính ngay khi ca khám Hoàn thành và ghi sổ doanh thu sang Kế toán, không chờ thu đủ tiền từ bệnh nhân.</p>
           </div>
           <div className="rounded-lg bg-white p-2.5 border border-indigo-100">
-            <strong className="text-slate-800">2. Độc lập 5% + 5%:</strong>
-            <p className="mt-0.5 text-slate-600">Bác sĩ nhận 5%, Tiếp nhận nhận 5% tính độc lập trên số tiền dịch vụ gốc (tổng 10%, không chia đôi).</p>
+            <strong className="text-slate-800">2. Độc lập 2% + 2%:</strong>
+            <p className="mt-0.5 text-slate-600">Bác sĩ nhận 2%, Tiếp nhận nhận 2% tính độc lập trên số tiền dịch vụ gốc (tổng 4%, không chia đôi).</p>
           </div>
           <div className="rounded-lg bg-white p-2.5 border border-indigo-100">
             <strong className="text-slate-800">3. Xử lý hoàn tiền:</strong>
-            <p className="mt-0.5 text-slate-600">Hoàn toàn bộ dòng dịch vụ $\rightarrow$ Thưởng = 0. Nếu xảy ra sau khi bảng lương đã chốt $\rightarrow$ gắn cờ "Cần xử lý" để trừ tay ở kỳ sau.</p>
+            <p className="mt-0.5 text-slate-600">Hoàn toàn bộ dòng dịch vụ → Thưởng = 0. Nếu xảy ra sau khi bảng lương đã chốt → gắn cờ "Cần xử lý" để trừ tay ở kỳ sau.</p>
           </div>
         </div>
       </div>
@@ -164,8 +164,8 @@ export function IncentivePage() {
             className={selectClass}
           >
             <option value="">Tất cả vai trò</option>
-            <option value="DOCTOR">Bác sĩ thực hiện (5%)</option>
-            <option value="RECEPTION">Nhân viên tiếp nhận (5%)</option>
+            <option value="DOCTOR">Bác sĩ thực hiện (2%)</option>
+            <option value="RECEPTION">Nhân viên tiếp nhận (2%)</option>
           </select>
 
           <select

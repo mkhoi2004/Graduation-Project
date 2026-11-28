@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AiAssistantService } from './ai-assistant.service.js';
@@ -15,6 +15,12 @@ export class AiAssistantController {
   @ApiOperation({ summary: 'Lấy bảng giá dịch vụ thực tế từ phòng khám cho khách hàng' })
   getServices() {
     return this.service.getMasterServices();
+  }
+
+  @Get('doctors')
+  @ApiOperation({ summary: 'Lấy danh sách bác sĩ và khung giờ làm việc thực tế từ database theo ngày' })
+  getDoctors(@Query('date') date?: string) {
+    return this.service.getPublicDoctors(date);
   }
 
   @Get('knowledge')

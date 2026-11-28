@@ -8,14 +8,17 @@ import {
   Clock,
   HeartPulse,
   LogIn,
+  MessageCircle,
   Phone,
   RefreshCw,
   Send,
   Sparkles,
   Stethoscope,
   User,
+  X,
 } from 'lucide-react';
 import {
+  fetchPublicDoctors,
   fetchPublicServices,
   sendAiChatApi,
   submitPublicBookingApi,
@@ -23,7 +26,9 @@ import {
   type AiChatMessage,
   type BookingResponse,
   type PublicDentalService,
+  type PublicDoctor,
 } from './customer-portal-api';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const QUICK_PROMPTS = [
   'Trám răng Composite giá bao nhiêu?',
@@ -33,10 +38,54 @@ const QUICK_PROMPTS = [
   'Tôi muốn làm trắng răng thẩm mỹ',
 ];
 
+function parseTimeToMinutes(timeStr: string): number | null {
+  const m = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+}
+
+function isSlotWithinDoctorHours(slotRange: string, doctor: PublicDoctor | undefined): boolean {
+  if (!doctor) return true;
+  if (!doctor.workingHours || doctor.workingHours.length === 0) return false;
+  const parts = slotRange.split('-').map((p) => p.trim());
+  if (parts.length !== 2) return false;
+  const slotStart = parseTimeToMinutes(parts[0]);
+  const slotEnd = parseTimeToMinutes(parts[1]);
+  if (slotStart === null || slotEnd === null || slotEnd <= slotStart) return false;
+
+  return doctor.workingHours.some((wh) => {
+    const sStart = parseTimeToMinutes(wh.startTime);
+    const sEnd = parseTimeToMinutes(wh.endTime);
+    if (sStart === null || sEnd === null) return false;
+    if (sEnd > sStart) return slotStart >= sStart && slotEnd <= sEnd;
+    return slotStart >= sStart || slotEnd <= sEnd;
+  });
+}
+
+function renderMessageContent(content: string) {
+  const parts = content.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function CustomerBookingPage() {
   // Master data
   const [services, setServices] = useState<PublicDentalService[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
+  const [doctors, setDoctors] = useState<PublicDoctor[]>([]);
+  const [loadingDoctors, setLoadingDoctors] = useState(false);
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
 
   // Booking Form State
   const [fullName, setFullName] = useState('');
@@ -73,7 +122,22 @@ export function CustomerBookingPage() {
   const [aiThinking, setAiThinking] = useState(false);
   const [syncingAi, setSyncingAi] = useState(false);
   const [syncNotification, setSyncNotification] = useState('');
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setLoadingDoctors(true);
+    fetchPublicDoctors(appointmentDate)
+      .then((data) => {
+        setDoctors(Array.isArray(data) ? data : []);
+      })
+      .finally(() => setLoadingDoctors(false));
+  }, [appointmentDate]);
+
+  const selectedDoctor = doctors.find((d) => String(d.id) === selectedDoctorId);
+  const isOutOfWorkingHours = Boolean(
+    selectedDoctorId && (!selectedDoctor || !isSlotWithinDoctorHours(appointmentTime, selectedDoctor)),
+  );
 
   useEffect(() => {
     fetchPublicServices()
@@ -171,6 +235,11 @@ export function CustomerBookingPage() {
       return;
     }
 
+    if (isOutOfWorkingHours) {
+      setErrorMessage('Ngoài giờ làm việc');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const selectedService = services.find((s) => s.code === selectedServiceCode)
@@ -187,6 +256,7 @@ export function CustomerBookingPage() {
         symptoms: symptoms.trim(),
         serviceCode: selectedService?.code || 'filling',
         serviceName: selectedService?.name || 'Trám răng',
+        doctorId: selectedDoctorId ? Number(selectedDoctorId) : undefined,
         appointmentDate,
         appointmentTime,
         priority,
@@ -208,11 +278,190 @@ export function CustomerBookingPage() {
     setPriorityReason('');
   }
 
+  const renderChatCard = (isMobileDrawer = false) => (
+    <div
+      className={`flex flex-col border border-indigo-100/80 bg-white/90 backdrop-blur-md shadow-xl shadow-[#5546e8]/10 overflow-hidden ${
+        isMobileDrawer
+          ? 'h-[80vh] w-full rounded-t-3xl'
+          : 'h-[calc(100vh-48px)] max-h-[760px] rounded-3xl'
+      }`}
+    >
+      {/* Tầng 1: Header Chat (Đứng yên) */}
+      <div className="flex shrink-0 items-center justify-between border-b border-indigo-100/80 bg-white/95 px-5 py-3.5">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <div className="grid size-10 place-items-center rounded-2xl bg-[#5546e8] text-white shadow-md shadow-[#5546e8]/25">
+              <Bot className="size-5" />
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white bg-emerald-500" />
+          </div>
+          <div>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              Trợ Lý AI DentalKhoi
+              <span className="rounded-md bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700">
+                Local Qwen2.5 / RAG
+              </span>
+            </h3>
+            <p className="text-[11px] text-slate-400">Tư vấn bảng giá &amp; Sàng lọc triệu chứng</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            title="Đồng bộ lại dữ liệu tri thức từ Database"
+            onClick={handleSyncAi}
+            disabled={syncingAi}
+            className="flex items-center gap-1 rounded-xl border border-indigo-100 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-indigo-50/50 disabled:opacity-50"
+          >
+            <RefreshCw className={`size-3 text-[#5546e8] ${syncingAi ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Nạp tri thức DB</span>
+          </button>
+          {isMobileDrawer && (
+            <button
+              type="button"
+              aria-label="Đóng khung chat"
+              onClick={() => setMobileChatOpen(false)}
+              className="grid size-8 place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Thông báo đồng bộ */}
+      {syncNotification ? (
+        <div className="shrink-0 bg-emerald-50 px-4 py-2 text-center text-xs font-semibold text-emerald-700">
+          {syncNotification}
+        </div>
+      ) : null}
+
+      {/* Tầng 2: Vùng tin nhắn (Chiếm hết chỗ trống & cuộn duy nhất) */}
+      <div className="chat-scrollbar flex-1 min-h-0 space-y-4 overflow-y-auto bg-[#f6f5ff] p-4 sm:p-5">
+        {chatMessages.map((msg, index) => (
+          <div
+            key={index}
+            className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+          >
+            <div
+              className={`max-w-[88%] px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                msg.role === 'user'
+                  ? 'rounded-2xl rounded-br-sm bg-gradient-to-r from-[#5546e8] to-[#9353d3] text-white'
+                  : 'rounded-2xl rounded-bl-sm bg-white text-slate-800'
+              }`}
+            >
+              <div className="whitespace-pre-line">{renderMessageContent(msg.content)}</div>
+
+              {/* Gợi ý dịch vụ & Giá từ DB */}
+              {msg.suggestedService ? (
+                <div className="mt-3 rounded-xl border border-[#5546e8]/20 bg-[#faf9ff] p-3 text-slate-800 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#5546e8]">Dịch vụ đề xuất:</span>
+                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      {msg.suggestedService.price.toLocaleString('vi-VN')} VNĐ/{msg.suggestedService.unit}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm font-semibold">{msg.suggestedService.name}</p>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      applyAiSuggestion(msg.suggestedService, msg.content);
+                      if (isMobileDrawer) setMobileChatOpen(false);
+                    }}
+                    className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#5546e8] py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#4738d4]"
+                  >
+                    <Sparkles className="size-3" />
+                    <span>👉 Áp dụng vào đơn đặt lịch</span>
+                  </button>
+                </div>
+              ) : null}
+
+              {/* Cảnh báo cấp cứu */}
+              {msg.urgencyLevel === 'Ưu tiên' ? (
+                <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-rose-100/80 px-2.5 py-1 text-xs font-semibold text-rose-800">
+                  <HeartPulse className="size-3.5 animate-pulse text-rose-600" />
+                  <span>Dấu hiệu cần ưu tiên thăm khám sớm!</span>
+                </div>
+              ) : null}
+            </div>
+
+            <span className="mt-1 text-[10px] text-slate-400">
+              {msg.role === 'user' ? 'Bạn' : msg.source === 'ollama' ? 'AI (Ollama Qwen2.5)' : 'DentalKhoi AI'}
+            </span>
+          </div>
+        ))}
+
+        {aiThinking ? (
+          <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="grid size-6 place-items-center rounded-lg bg-purple-100 text-[#5546e8]">
+              <Bot className="size-3.5" />
+            </div>
+            <span>AI đang tra cứu dữ liệu phòng khám...</span>
+          </div>
+        ) : null}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Tầng 3: Gợi ý nhanh 1 hàng vuốt ngang + Ô nhập tin nhắn (Đứng yên) */}
+      <div className="shrink-0 border-t border-indigo-100/80 bg-white/95">
+        <div className="border-b border-indigo-50 bg-[#faf9ff] px-3 py-2">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+            {QUICK_PROMPTS.map((prompt, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => handleSendChat(prompt)}
+                className="shrink-0 rounded-full border border-indigo-100 bg-white px-3 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[#5546e8] hover:text-[#5546e8]"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendChat();
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              type="text"
+              placeholder="Hỏi giá trám răng, triệu chứng buốt nhức..."
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              disabled={aiThinking}
+              className="flex-1 rounded-xl border border-indigo-100 px-3.5 py-2.5 text-xs outline-none transition focus:border-[#5546e8] focus:ring-1 focus:ring-[#5546e8]"
+            />
+            <button
+              type="submit"
+              disabled={aiThinking || !chatInput.trim()}
+              className="grid size-10 place-items-center rounded-xl bg-[#5546e8] text-white shadow-md shadow-[#5546e8]/20 transition hover:bg-[#4738d4] disabled:opacity-40"
+            >
+              <Send className="size-4" />
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 antialiased">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#f3f4fc] text-slate-800 antialiased">
+      {/* Vệt sáng màu nước mờ tạo chiều sâu */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -top-24 -right-20 size-[420px] rounded-full bg-emerald-200/35 blur-3xl" />
+        <div className="absolute top-[22%] right-[6%] size-[460px] rounded-full bg-[#7c6ef6]/20 blur-3xl" />
+        <div className="absolute -bottom-24 -left-20 size-[440px] rounded-full bg-violet-200/40 blur-3xl" />
+      </div>
+
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-indigo-100/80 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-[96%] flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-2xl bg-[#5546e8] text-white shadow-md shadow-[#5546e8]/25">
               <Stethoscope className="size-5" />
@@ -248,14 +497,10 @@ export function CustomerBookingPage() {
       </header>
 
       {/* Main Container */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        {/* Banner giới thiệu */}
-        <div className="mb-8 rounded-3xl bg-gradient-to-r from-[#5546e8] via-[#6857f0] to-[#7f71f6] p-6 text-white shadow-xl shadow-[#5546e8]/15 sm:p-8">
-          <div className="max-w-2xl">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-              <Sparkles className="size-3.5 text-yellow-300" />
-              <span>Hệ thống Tư vấn & Đặt lịch Thông minh tích hợp Local AI</span>
-            </div>
+      <main className="relative z-10 mx-auto w-full max-w-[96%] px-3 py-5 sm:px-6 sm:py-8">
+        {/* Banner giới thiệu chạy hết chiều ngang 2 cột */}
+        <div className="mb-7 w-full rounded-3xl bg-gradient-to-r from-[#5546e8] via-[#6857f0] to-[#7f71f6] p-6 text-white shadow-xl shadow-[#5546e8]/15 sm:p-8">
+          <div className="max-w-3xl">
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               Đặt Lịch Khám & Tư Vấn Nha Khoa Trực Tuyến
             </h1>
@@ -320,11 +565,11 @@ export function CustomerBookingPage() {
           </div>
         ) : null}
 
-        {/* 2 Cột: Cột Trái Form Đặt Lịch + Cột Phải AI Chatbot */}
-        <div className="grid gap-8 lg:grid-cols-12">
-          {/* CỘT TRÁI: FORM ĐẶT LỊCH (7 Cols) */}
-          <section className="lg:col-span-7">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        {/* 2 Cột tỉ lệ 11:10, khoảng cách 28px */}
+        <div className="grid gap-[28px] lg:grid-cols-[11fr_10fr] lg:items-start">
+          {/* CỘT TRÁI: FORM ĐẶT LỊCH */}
+          <section className="min-w-0">
+            <div className="rounded-3xl border border-indigo-100/80 bg-white/95 p-6 shadow-sm backdrop-blur-sm sm:p-8">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-5">
                 <div className="grid size-11 place-items-center rounded-2xl bg-[#f0efff] text-[#5546e8]">
                   <User className="size-5" />
@@ -381,8 +626,7 @@ export function CustomerBookingPage() {
                     <label className="mb-1 block text-xs font-semibold text-slate-600">
                       Ngày sinh <span className="text-rose-500">*</span>
                     </label>
-                    <input
-                      type="date"
+                    <DatePicker
                       required
                       value={dateOfBirth}
                       onChange={(e) => setDateOfBirth(e.target.value)}
@@ -432,7 +676,7 @@ export function CustomerBookingPage() {
                   {/* Dịch vụ dự kiến */}
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-semibold text-slate-600">
-                      Dịch vụ mong muốn (Bảng giá cập nhật từ Database)
+                      Dịch vụ mong muốn
                     </label>
                     <select
                       value={selectedServiceCode}
@@ -451,14 +695,45 @@ export function CustomerBookingPage() {
                     </select>
                   </div>
 
+                  {/* Chọn Bác sĩ */}
+                  <div className="sm:col-span-2">
+                    <label htmlFor="booking-doctor" className="mb-1 block text-xs font-semibold text-slate-600">
+                      <Stethoscope className="mr-1 inline size-3.5" />
+                      Chọn bác sĩ khám (theo lịch làm việc)
+                    </label>
+                    <select
+                      id="booking-doctor"
+                      aria-label="Chọn bác sĩ khám"
+                      value={selectedDoctorId}
+                      onChange={(e) => setSelectedDoctorId(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#5546e8] focus:ring-2 focus:ring-[#5546e8]/20"
+                    >
+                      <option value="">Không chỉ định (Phòng khám sắp xếp)</option>
+                      {loadingDoctors ? (
+                        <option disabled>Đang kiểm tra lịch bác sĩ...</option>
+                      ) : (
+                        doctors.map((doc) => {
+                          const hoursLabel =
+                            doc.workingHours.length > 0
+                              ? doc.workingHours.map((w) => `${w.startTime} - ${w.endTime}`).join(', ')
+                              : 'Chưa có lịch làm việc';
+                          return (
+                            <option key={doc.id} value={String(doc.id)}>
+                              {doc.fullName} ({hoursLabel})
+                            </option>
+                          );
+                        })
+                      )}
+                    </select>
+                  </div>
+
                   {/* Ngày & Giờ hẹn */}
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">
                       <Calendar className="mr-1 inline size-3.5" />
                       Ngày hẹn khám
                     </label>
-                    <input
-                      type="date"
+                    <DatePicker
                       value={appointmentDate}
                       onChange={(e) => setAppointmentDate(e.target.value)}
                       className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#5546e8] focus:ring-2 focus:ring-[#5546e8]/20"
@@ -483,6 +758,22 @@ export function CustomerBookingPage() {
                       <option value="17:30 - 19:30">Ca tối: 17:30 - 19:30</option>
                     </select>
                   </div>
+
+                  {isOutOfWorkingHours && (
+                    <div className="sm:col-span-2 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                      <AlertCircle className="size-4 shrink-0 text-rose-600" />
+                      <span>
+                        Ngoài giờ làm việc
+                        {selectedDoctor && selectedDoctor.workingHours.length > 0
+                          ? ` — Giờ làm việc của ${selectedDoctor.fullName}: ${selectedDoctor.workingHours
+                              .map((w) => `${w.startTime} - ${w.endTime}`)
+                              .join(', ')}`
+                          : selectedDoctor
+                            ? ` — ${selectedDoctor.fullName} chưa có lịch làm việc trong ngày này`
+                            : ''}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Triệu chứng / Nhu cầu */}
                   <div className="sm:col-span-2">
@@ -546,158 +837,34 @@ export function CustomerBookingPage() {
             </div>
           </section>
 
-          {/* CỘT PHẢI: KHUNG TRỢ LÝ AI LOCAL TƯ VẤN (5 Cols) */}
-          <section className="flex flex-col lg:col-span-5">
-            <div className="flex h-full flex-col rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-              {/* Header Chat */}
-              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <div className="grid size-10 place-items-center rounded-2xl bg-[#5546e8] text-white shadow-md shadow-[#5546e8]/25">
-                      <Bot className="size-5" />
-                    </div>
-                    <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white bg-emerald-500" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      Trợ Lý AI DentalKhoi
-                      <span className="rounded-md bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700">
-                        Local Qwen2.5 / RAG
-                      </span>
-                    </h3>
-                    <p className="text-[11px] text-slate-400">Tư vấn bảng giá & Sàng lọc triệu chứng</p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  title="Đồng bộ lại dữ liệu tri thức từ Database"
-                  onClick={handleSyncAi}
-                  disabled={syncingAi}
-                  className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-                >
-                  <RefreshCw className={`size-3 text-[#5546e8] ${syncingAi ? 'animate-spin' : ''}`} />
-                  <span className="hidden sm:inline">Nạp tri thức DB</span>
-                </button>
-              </div>
-
-              {/* Thông báo đồng bộ */}
-              {syncNotification ? (
-                <div className="bg-emerald-50 px-4 py-2 text-center text-xs font-semibold text-emerald-700">
-                  {syncNotification}
-                </div>
-              ) : null}
-
-              {/* Danh sách tin nhắn */}
-              <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5 max-h-[500px]">
-                {chatMessages.map((msg, index) => (
-                  <div
-                    key={index}
-                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                        msg.role === 'user'
-                          ? 'bg-[#5546e8] text-white shadow-sm rounded-br-none'
-                          : 'bg-slate-100 text-slate-800 shadow-sm rounded-bl-none'
-                      }`}
-                    >
-                      <div className="whitespace-pre-line">{msg.content}</div>
-
-                      {/* Gợi ý dịch vụ & Giá từ DB */}
-                      {msg.suggestedService ? (
-                        <div className="mt-3 rounded-xl border border-[#5546e8]/20 bg-white p-3 text-slate-800 shadow-sm">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-[#5546e8]">Dịch vụ đề xuất:</span>
-                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                              {msg.suggestedService.price.toLocaleString('vi-VN')} VNĐ/{msg.suggestedService.unit}
-                            </span>
-                          </div>
-                          <p className="mt-1 font-semibold text-sm">{msg.suggestedService.name}</p>
-
-                          <button
-                            type="button"
-                            onClick={() => applyAiSuggestion(msg.suggestedService, msg.content)}
-                            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#5546e8] py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#4738d4]"
-                          >
-                            <Sparkles className="size-3" />
-                            <span>👉 Áp dụng vào đơn đặt lịch</span>
-                          </button>
-                        </div>
-                      ) : null}
-
-                      {/* Cảnh báo cấp cứu */}
-                      {msg.urgencyLevel === 'Ưu tiên' ? (
-                        <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-rose-100/80 px-2.5 py-1 text-xs font-semibold text-rose-800">
-                          <HeartPulse className="size-3.5 text-rose-600 animate-pulse" />
-                          <span>Dấu hiệu cần ưu tiên thăm khám sớm!</span>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <span className="mt-1 text-[10px] text-slate-400">
-                      {msg.role === 'user' ? 'Bạn' : msg.source === 'ollama' ? 'AI (Ollama Qwen2.5)' : 'DentalKhoi AI'}
-                    </span>
-                  </div>
-                ))}
-
-                {aiThinking ? (
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <div className="grid size-6 place-items-center rounded-lg bg-purple-100 text-[#5546e8]">
-                      <Bot className="size-3.5" />
-                    </div>
-                    <span>AI đang tra cứu dữ liệu phòng khám...</span>
-                  </div>
-                ) : null}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Quick Prompts */}
-              <div className="border-t border-slate-100 bg-slate-50/50 p-2.5">
-                <div className="flex flex-wrap gap-1.5">
-                  {QUICK_PROMPTS.map((prompt, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => handleSendChat(prompt)}
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[#5546e8] hover:text-[#5546e8]"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Input Chat */}
-              <div className="border-t border-slate-200 p-3 bg-white">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSendChat();
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    placeholder="Hỏi giá trám răng, triệu chứng buốt nhức..."
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    disabled={aiThinking}
-                    className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs outline-none transition focus:border-[#5546e8] focus:ring-1 focus:ring-[#5546e8]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={aiThinking || !chatInput.trim()}
-                    className="grid size-10 place-items-center rounded-xl bg-[#5546e8] text-white shadow-md shadow-[#5546e8]/20 transition hover:bg-[#4738d4] disabled:opacity-40"
-                  >
-                    <Send className="size-4" />
-                  </button>
-                </form>
-              </div>
-            </div>
+          {/* CỘT PHẢI: KHUNG TRỢ LÝ AI LOCAL TƯ VẤN (Desktop Sticky) */}
+          <section className="hidden min-w-0 lg:block lg:sticky lg:top-6 lg:self-start">
+            {renderChatCard(false)}
           </section>
         </div>
       </main>
+
+      {/* Nút tròn nổi mở chat trên Điện thoại (< lg) */}
+      <button
+        type="button"
+        aria-label="Mở Trợ lý AI DentalKhoi"
+        onClick={() => setMobileChatOpen(true)}
+        className="fixed bottom-5 right-5 z-40 grid size-14 place-items-center rounded-full bg-gradient-to-r from-[#5546e8] to-[#9353d3] text-white shadow-xl shadow-[#5546e8]/30 transition hover:scale-105 lg:hidden"
+      >
+        <MessageCircle className="size-6" />
+      </button>
+
+      {/* Bottom-sheet Chat trượt từ dưới lên trên Điện thoại (~4/5 màn hình) */}
+      {mobileChatOpen && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/40 backdrop-blur-xs lg:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileChatOpen(false);
+          }}
+        >
+          {renderChatCard(true)}
+        </div>
+      )}
     </div>
   );
 }

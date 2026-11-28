@@ -3,6 +3,7 @@ import { CalendarCheck, Check, Info, Save } from 'lucide-react';
 import { personnelApi } from './personnel-api';
 import type { WorkingHoursConfig } from './personnel-types';
 import { Card, formatDate, inputClass, Message, PageHeading, PaginationBar } from './personnel-ui';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function WorkingHoursPage() {
   const [config, setConfig] = useState<WorkingHoursConfig | null>(null);
@@ -226,8 +227,7 @@ export function WorkingHoursPage() {
                     Ngày hiệu lực <span className="text-rose-500">*</span>
                   </label>
                   <p className="text-[11px] text-slate-500">Không được ở trong quá khứ</p>
-                  <input
-                    type="date"
+                  <DatePicker
                     required
                     min={new Date().toISOString().split('T')[0]}
                     value={form.effectiveDate}

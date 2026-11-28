@@ -25,6 +25,7 @@ import type {
   RefundRequest,
 } from './accounting-types'
 import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 import { getSession } from '@/lib/auth-session'
 import { clinicRooms } from '../reception/reception-data'
 
@@ -673,8 +674,7 @@ export function AccountingControlsPage() {
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Ngày kiểm quỹ:
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={reconcileDate}
                 onChange={(e) => setReconcileDate(e.target.value)}

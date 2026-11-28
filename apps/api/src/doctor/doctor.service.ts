@@ -312,6 +312,7 @@ export class DoctorService {
           },
         },
         supplies: true,
+        result: true,
       },
     });
 
@@ -320,6 +321,15 @@ export class DoctorService {
     }
     if (exam.status !== 'IN_PROGRESS') {
       throw new BadRequestException('Ca khám không ở trạng thái Đang khám, không thể hoàn thành.');
+    }
+    if (
+      !exam.result?.summary?.trim() ||
+      !exam.result?.treatmentMethod?.trim() ||
+      !exam.result?.treatmentOrientation?.trim()
+    ) {
+      throw new BadRequestException(
+        'Vui lòng nhập đầy đủ Tóm tắt kết quả khám, Phương pháp điều trị và Hướng điều trị tiếp theo trước khi Ghi sổ.',
+      );
     }
 
     const now = new Date();

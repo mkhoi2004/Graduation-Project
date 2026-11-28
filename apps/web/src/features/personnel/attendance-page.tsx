@@ -17,6 +17,7 @@ import { saveReportToBackend } from '@/lib/report-storage';
 import { personnelApi } from './personnel-api';
 import type { AttendanceRecord, Employee, MonthlyAttendanceSummary, ShiftAssignment, WorkShift } from './personnel-types';
 import { Card, formatDate, inputClass, Message, Modal, PageHeading, PaginationBar, selectClass } from './personnel-ui';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function AttendancePage() {
   const session = getSession();
@@ -1170,9 +1171,8 @@ export function AttendancePage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">Ngày (*)</label>
-                <input
+                <DatePicker
                   required
-                  type="date"
                   max={new Date().toISOString().split('T')[0]}
                   value={adjustForm.date}
                   onChange={(e) => setAdjustForm({ ...adjustForm, date: e.target.value })}
@@ -1378,9 +1378,8 @@ export function AttendancePage() {
 
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">Ngày phân ca (*)</label>
-              <input
+              <DatePicker
                 required
-                type="date"
                 value={assignForm.date}
                 onChange={(e) => setAssignForm({ ...assignForm, date: e.target.value })}
                 className={inputClass}

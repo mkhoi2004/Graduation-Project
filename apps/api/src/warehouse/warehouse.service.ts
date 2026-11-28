@@ -1467,7 +1467,7 @@ export class WarehouseService {
     return this.prisma.$transaction(async (tx) => {
       const doc = await tx.stockDocument.findUnique({
         where: { id },
-        include: { lines: true },
+        include: { lines: true, auditLogs: true, printLogs: true },
       });
       if (!doc) throw new NotFoundException('Không tìm thấy chứng từ.');
       if (doc.status === 'POSTED') {
@@ -1530,6 +1530,38 @@ export class WarehouseService {
             goodsAmount: line.goodsAmount,
             vatAmount: line.vatAmount,
             totalAmount: line.totalAmount,
+            deletedAt: now,
+            deletedBy: actorName,
+            deleteReason: reason.trim(),
+          },
+        });
+      }
+
+      for (const audit of doc.auditLogs) {
+        await tx.warehouseAuditLogDeleted.create({
+          data: {
+            originalId: audit.id,
+            documentId: audit.documentId,
+            action: audit.action,
+            actorId: audit.actorId,
+            changesJson: audit.changesJson,
+            createdAt: audit.createdAt,
+            deletedAt: now,
+            deletedBy: actorName,
+            deleteReason: reason.trim(),
+          },
+        });
+      }
+
+      for (const printLog of doc.printLogs) {
+        await tx.warehousePrintLogDeleted.create({
+          data: {
+            originalId: printLog.id,
+            documentId: printLog.documentId,
+            printedById: printLog.printedById,
+            contentHash: printLog.contentHash,
+            isCopy: printLog.isCopy,
+            printedAt: printLog.printedAt,
             deletedAt: now,
             deletedBy: actorName,
             deleteReason: reason.trim(),

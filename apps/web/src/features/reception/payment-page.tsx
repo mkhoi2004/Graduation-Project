@@ -110,7 +110,7 @@ export function PaymentPage() {
   const errorMessage = notice || momoReturnError || vnpayReturnError
 
   return <>
-    <PageTitle eyebrow="Bước 4" title="Thanh toán" description="Xác nhận thu tiền mặt hoặc thanh toán an toàn qua VNPAY / MoMo trước khi lập phiếu tiếp nhận." />
+    <PageTitle eyebrow="" title="Thanh toán" description="Xác nhận thu tiền mặt hoặc thanh toán an toàn qua VNPAY / MoMo trước khi lập phiếu tiếp nhận." />
     {errorMessage ? <p role="status" className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</p> : null}
     {!intake ? <EmptyState icon={<CreditCard className="size-6" />} title="Chưa có phiếu chờ thanh toán" description="Hãy hoàn thành bước Dịch vụ & điều phối trước." /> : <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

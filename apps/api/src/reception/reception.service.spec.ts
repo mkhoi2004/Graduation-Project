@@ -126,7 +126,7 @@ describe('ReceptionService', () => {
       const data = await service.getMasterData(new Date('2026-10-21T02:00:00.000Z'));
 
       expect(data.rooms).toEqual([{ id: 'room-01', name: 'Phòng 01', description: 'Mô tả 1' }]);
-      expect(data.services).toEqual([{ id: 'cleaning', category: 'Cơ bản', name: 'Lấy vôi', price: 400000, unit: '2 hàm' }]);
+      expect(data.services).toEqual([{ id: 'cleaning', category: 'Cơ bản', name: 'Lấy vôi', price: 400000, unit: '2 hàm', supplyNorms: [] }]);
       expect(data.businessDate).toBe('2026-10-21');
       expect(data.doctors).toEqual([{
         id: 'doctor-minh',

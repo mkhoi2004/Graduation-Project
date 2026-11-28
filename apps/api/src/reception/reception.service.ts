@@ -35,6 +35,16 @@ export class ReceptionService {
       }),
       this.prisma.dentalService.findMany({
         where: { isActive: true },
+        include: {
+          supplyNorms: {
+            include: {
+              supply: {
+                select: { code: true, name: true, group: true, baseUnit: true },
+              },
+            },
+            orderBy: { id: 'asc' },
+          },
+        },
         orderBy: { id: 'asc' },
       }),
       this.prisma.user.findMany({
@@ -71,6 +81,13 @@ export class ReceptionService {
         name: s.name,
         price: s.price,
         unit: s.unit,
+        supplyNorms: (s.supplyNorms ?? []).map((n) => ({
+          supplyCode: n.supply.code,
+          supplyName: n.supply.name,
+          group: n.supply.group,
+          baseUnit: n.supply.baseUnit,
+          defaultQuantity: n.defaultQuantity,
+        })),
       })),
       doctors: doctorUsers.map((d) => {
         const activeShift = [...(d.employee?.shiftAssignments ?? [])]

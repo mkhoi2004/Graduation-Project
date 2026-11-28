@@ -8,6 +8,7 @@ import { type Intake } from './reception-data'
 import { useReception } from './reception-context'
 import { downloadReceiptWorkbook } from './receipt-excel'
 import { EmptyState, inputClass, labelClass, PageTitle, StatusPill } from './reception-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 import { ReceptionPrintView } from './reception-print-view'
 
 function today() {
@@ -96,10 +97,10 @@ export function ReceiptPage() {
   }, [patient, intake])
 
   return <>
-    <PageTitle eyebrow="Phiếu tiếp nhận" title="Hàng chờ & phiếu có STT" description="Theo dõi STT theo phòng, in đúng STT đã cấp và hủy/làm lại phiếu còn chờ." />
+    <PageTitle eyebrow="" title="Hàng chờ & phiếu có STT" description="Theo dõi STT theo phòng, in đúng STT đã cấp và hủy/làm lại phiếu còn chờ." />
     {notice ? <p role="status" className="mb-5 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-700">{notice}</p> : null}
     <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
-      <label><span className={labelClass}>Ngày</span><input aria-label="Ngày" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClass} /></label>
+      <label><span className={labelClass}>Ngày</span><DatePicker aria-label="Ngày" value={date} onChange={(event) => setDate(event.target.value)} className={inputClass} /></label>
       <label><span className={labelClass}>Phòng khám</span><select aria-label="Phòng khám" value={roomCode} onChange={(event) => setRoomCode(event.target.value)} className={inputClass}><option value="">Tất cả</option>{rooms.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       <label><span className={labelClass}>Mức ưu tiên</span><select aria-label="Mức ưu tiên" value={priority} onChange={(event) => setPriority(event.target.value as '' | Intake['priority'])} className={inputClass}><option value="">Tất cả</option><option>Thường</option><option>Ưu tiên</option></select></label>
       <Button type="button" onClick={applyFilters} className="mt-auto h-11">Lọc danh sách</Button>

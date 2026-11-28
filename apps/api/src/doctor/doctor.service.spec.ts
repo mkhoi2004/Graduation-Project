@@ -273,6 +273,11 @@ describe('DoctorService', () => {
         supplies: [
           { supplyId: 1, intakeServiceId: 11, costPriceSnapshot: 2000, quantityInBaseUnit: 2 },
         ],
+        result: {
+          summary: 'Răng 46 sâu ngà',
+          treatmentMethod: 'Trám composite',
+          treatmentOrientation: 'Tránh nhai đồ cứng 24h',
+        },
       });
       mockPrisma.doctorExamination.findUniqueOrThrow.mockResolvedValue({
         id: 1,
@@ -313,6 +318,23 @@ describe('DoctorService', () => {
         data: { currentTicketId: null, currentNumber: null },
       }));
       expect(res.status).toBe('COMPLETED');
+    });
+
+    it('rejects when required clinical result fields are missing', async () => {
+      mockPrisma.doctorExamination.findUnique.mockResolvedValue({
+        id: 1,
+        code: 'PKB20261810/0001',
+        status: 'IN_PROGRESS',
+        intake: { services: [] },
+        supplies: [],
+        result: {
+          summary: 'Chỉ mới nhập tóm tắt',
+          treatmentMethod: '',
+          treatmentOrientation: '',
+        },
+      });
+
+      await expect(service.completeExamination(1)).rejects.toThrow(BadRequestException);
     });
   });
 

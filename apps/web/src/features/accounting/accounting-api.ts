@@ -85,6 +85,12 @@ export const createExpense = (body: object) =>
 export const confirmTax = (id: number, body: { taxRate?: number; taxAmount?: number; reason?: string }) =>
   request<AccountingEntry>(`/entries/${id}/tax`, { method: 'PUT', body: JSON.stringify(body) })
 
+export const updateEntryDocumentStatus = (id: number, documentStatus: 'VALID' | 'NOT_REQUIRED') =>
+  request<AccountingEntry>(`/entries/${id}/document-status`, {
+    method: 'PUT',
+    body: JSON.stringify({ documentStatus }),
+  })
+
 export const payDebt = (id: number, body: { amount: number; method: string; transactionCode?: string; effectiveDate: string }) =>
   request(`/debts/${id}/payments`, { method: 'POST', body: JSON.stringify(body) })
 

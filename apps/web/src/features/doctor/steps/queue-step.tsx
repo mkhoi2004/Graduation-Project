@@ -6,9 +6,10 @@ import { AbsentModal } from '../components/absent-modal'
 import { EmptyState, PageTitle, inputClass } from '../../reception/reception-ui'
 
 export function QueueStep() {
-  const { queue, queueSummary, currentExam, activeRoomCode, dispatch, refreshQueue } = useDoctor()
+  const { queue, queueSummary, currentExam, activeRoomCode, dispatch, refreshQueue, refreshAll } = useDoctor()
   const [search, setSearch] = useState('')
   const [calling, setCalling] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const [showAbsent, setShowAbsent] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const isExamInProgress = currentExam?.status === 'IN_PROGRESS'
@@ -17,6 +18,15 @@ export function QueueStep() {
     const query = search.toLowerCase().trim()
     return !query || patient.patientName.toLowerCase().includes(query) || patient.patientCode.toLowerCase().includes(query) || patient.phone.includes(query)
   })
+
+  async function handleRefresh() {
+    try {
+      setIsRefreshing(true)
+      await refreshAll()
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
 
   async function handleCallNext() {
     if (isExamInProgress) { setActionError('Bác sĩ đang có bệnh nhân Đang khám. Vui lòng hoàn thành, Ngừng khám hoặc đánh dấu Vắng mặt trước khi gọi tiếp.'); return }
@@ -44,7 +54,7 @@ export function QueueStep() {
   }
 
   return <div>
-    <PageTitle eyebrow="Bước 1 / Phân hệ Bác sĩ" title="Hàng chờ theo STT" description={`Phòng ${queueSummary.roomName || currentExam?.intake.roomName || activeRoomCode}. Hệ thống luôn gọi STT nhỏ nhất; mức ưu tiên chỉ để bác sĩ nhận biết.`} action={<div className="flex gap-2"><button type="button" onClick={() => void refreshQueue()} className="inline-flex items-center gap-2 rounded-xl border bg-white px-4 py-2 text-sm font-semibold"><RefreshCw className="size-4" />Làm mới</button><button type="button" disabled={calling || !queue.length || isExamInProgress} onClick={handleCallNext} className="inline-flex items-center gap-2 rounded-xl bg-[#5546e8] px-5 py-2 text-sm font-bold text-white disabled:bg-slate-300"><Bell className="size-4" />{calling ? 'Đang gọi...' : 'Gọi STT tiếp theo'}</button></div>} />
+    <PageTitle eyebrow="" title="Hàng chờ theo STT" description={`Phòng ${queueSummary.roomName || currentExam?.intake.roomName || activeRoomCode}. Hệ thống luôn gọi STT nhỏ nhất; mức ưu tiên chỉ để bác sĩ nhận biết.`} action={<div className="flex gap-2"><button type="button" disabled={isRefreshing} onClick={() => void handleRefresh()} className="inline-flex items-center gap-2 rounded-xl border bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50 transition shadow-sm disabled:opacity-60"><RefreshCw className={`size-4 ${isRefreshing ? 'animate-spin text-[#5546e8]' : ''}`} />{isRefreshing ? 'Đang làm mới...' : 'Làm mới'}</button><button type="button" disabled={calling || !queue.length || isExamInProgress} onClick={handleCallNext} className="inline-flex items-center gap-2 rounded-xl bg-[#5546e8] px-5 py-2 text-sm font-bold text-white disabled:bg-slate-300"><Bell className="size-4" />{calling ? 'Đang gọi...' : 'Gọi STT tiếp theo'}</button></div>} />
     {queueSummary.priorityWaitingCount > 0 ? <p className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 font-bold text-amber-800">Có {queueSummary.priorityWaitingCount} bệnh nhân ưu tiên đang chờ</p> : null}
     {isExamInProgress && currentExam ? <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-4"><div className="flex items-center gap-3"><PlayCircle className="size-8 text-blue-600" /><div><p className="text-sm font-bold text-blue-950">STT đang khám: {queueSummary.currentCallingNumber || '—'} · {currentExam.patient.fullName}</p><p className="text-xs text-blue-700">{currentExam.code} · {currentExam.intake.roomName}</p></div></div><div className="flex gap-2">{canMarkAbsent ? <button type="button" onClick={() => setShowAbsent(true)} className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-bold text-amber-700"><UserX className="size-4" />Vắng mặt</button> : null}<button type="button" onClick={() => dispatch({ type: 'SET_STEP', step: 2 })} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white">Tiếp tục khám</button></div></div> : null}
     {actionError ? <div role="alert" className="mb-5 flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700"><AlertCircle className="size-4" />{actionError}</div> : null}

@@ -114,11 +114,11 @@ describe('Personnel Domain Logic', () => {
     expect(res.errorMessage).toContain('Thực nhận không được âm');
   });
 
-  it('calculates 5% service incentive independently on service line amount', () => {
-    // 25,000,000 * 5% = 1,250,000
-    expect(calculateServiceIncentive(25_000_000, 5.0)).toBe(1_250_000);
-    // 400,000 * 5% = 20,000
-    expect(calculateServiceIncentive(400_000, 5.0)).toBe(20_000);
+  it('calculates 2% service incentive independently on service line amount', () => {
+    // 25,000,000 * 2% = 500,000
+    expect(calculateServiceIncentive(25_000_000, 2.0)).toBe(500_000);
+    // 400,000 * 2% = 8,000
+    expect(calculateServiceIncentive(400_000, 2.0)).toBe(8_000);
   });
 
   it('masks sensitive data properly', () => {

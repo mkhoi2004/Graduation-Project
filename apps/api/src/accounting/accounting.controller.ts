@@ -12,6 +12,7 @@ import {
   LockPeriodDto,
   PayDebtDto,
   RejectWarehouseReceiptDto,
+  UpdateEntryDocumentStatusDto,
 } from './dto/accounting.dto.js';
 
 type AccountingRequest = Request & { user?: AuthenticatedAccountingUser };
@@ -151,6 +152,16 @@ export class AccountingController {
     return this.service.confirmTax(id, dto, actor(req));
   }
 
+  @Put('entries/:id/document-status')
+  @ApiOperation({ summary: 'Cập nhật trạng thái chứng từ / hóa đơn (Đã có HĐ / Không yêu cầu) cho phiếu chi' })
+  updateEntryDocumentStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateEntryDocumentStatusDto,
+    @Req() req: AccountingRequest,
+  ) {
+    return this.service.updateEntryDocumentStatus(id, dto.documentStatus, actor(req));
+  }
+
   @Post('debts/:id/payments')
   @ApiOperation({ summary: 'Ghi nhận thanh toán công nợ phải thu hoặc chi trả công nợ phải trả' })
   payDebt(@Param('id', ParseIntPipe) id: number, @Body() dto: PayDebtDto, @Req() req: AccountingRequest) {
@@ -197,6 +208,7 @@ export class AccountingController {
       roomId: dto.roomId,
       reason: dto.reason,
       effectiveDate: startDate(dto.effectiveDate)!,
+      documentStatus: dto.documentStatus,
     }, actor(req));
   }
 

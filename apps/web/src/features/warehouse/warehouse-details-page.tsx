@@ -23,8 +23,9 @@ import {
   type WarehouseItem,
 } from './warehouse-api'
 import { exportUsageHistoryToExcel, exportWarehouseItemsToExcel } from './warehouse-excel'
+import { DatePicker } from '@/components/ui/date-picker'
 
-const formatMoney = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' đ'
+const formatMoney = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' VNĐ'
 
 export function WarehouseDetailsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -186,7 +187,6 @@ export function WarehouseDetailsPage() {
       {/* Header & Sub-tab navigation */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[.2em] text-[#6657e8]">Chi tiết danh mục & lô</p>
           <h1 className="mt-1 text-3xl font-bold tracking-[-.04em] text-slate-900">Quản lý chi tiết kho</h1>
         </div>
 
@@ -275,7 +275,7 @@ export function WarehouseDetailsPage() {
           }`}
         >
           <Trash2 className="size-4" />
-          Phần 3: Đã xuất hủy (Bảng Deleted) ({deletedBatches.length})
+          Phần 3: Đã xuất hủy ({deletedBatches.length})
         </button>
       </div>
 
@@ -365,28 +365,26 @@ export function WarehouseDetailsPage() {
           {/* Lọc từ ngày */}
           <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs">
             <span className="text-slate-400">Từ:</span>
-            <input
-              type="date"
+            <DatePicker
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value)
                 setPage(1)
               }}
-              className="w-full bg-transparent outline-none"
+              className="w-full bg-transparent outline-none border-0 p-0 shadow-none"
             />
           </div>
 
           {/* Lọc đến ngày */}
           <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs">
             <span className="text-slate-400">Đến:</span>
-            <input
-              type="date"
+            <DatePicker
               value={endDate}
               onChange={(e) => {
                 setEndDate(e.target.value)
                 setPage(1)
               }}
-              className="w-full bg-transparent outline-none"
+              className="w-full bg-transparent outline-none border-0 p-0 shadow-none"
             />
           </div>
         </div>
@@ -658,11 +656,11 @@ export function WarehouseDetailsPage() {
           )}
         </div>
       ) : (
-        /* PHẦN 3: ĐÃ XUẤT HỦY (BẢNG DELETED) */
+        /* PHẦN 3: ĐÃ XUẤT HỦY */
         <div className="overflow-hidden rounded-3xl border border-red-200/80 bg-white shadow-sm">
           <div className="border-b border-red-100 bg-red-50/50 p-4">
             <h3 className="text-sm font-bold text-red-900">
-              Danh sách sản phẩm hư hỏng / hết hạn đã chuyển sang bảng InventoryBatchDeleted ({deletedBatches.length})
+              Danh sách sản phẩm hư hỏng / hết hạn ({deletedBatches.length})
             </h3>
             <p className="text-xs text-red-700">
               Dữ liệu được lưu trữ độc lập phục vụ kiểm toán dược và báo cáo hao hụt tài chính.
@@ -677,8 +675,8 @@ export function WarehouseDetailsPage() {
                 <th className="p-4 text-right">Giá vốn lô</th>
                 <th className="p-4">Thời điểm hủy</th>
                 <th className="p-4">Người hủy</th>
-                <th className="p-4">Lý do hủy (Lưu CSDL)</th>
-                <th className="p-4 text-center">Trạng thái CSDL</th>
+                <th className="p-4">Lý do hủy</th>
+                <th className="p-4 text-center">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

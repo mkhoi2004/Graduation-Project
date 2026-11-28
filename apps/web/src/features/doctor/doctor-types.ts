@@ -132,3 +132,11 @@ export interface ExaminationDetail {
   result?: ExaminationResultDetail
   printHistories: ExaminationPrintHistoryItem[]
 }
+
+export function hasCompleteClinicalResult(exam: ExaminationDetail | null): boolean {
+  return Boolean(
+    exam?.result?.summary?.trim() &&
+      exam?.result?.treatmentMethod?.trim() &&
+      exam?.result?.treatmentOrientation?.trim(),
+  )
+}

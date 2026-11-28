@@ -66,15 +66,14 @@ export function receptionReducer(state: ReceptionState, action: ReceptionAction)
 }
 
 function loadState(): ReceptionState {
-  const defaultInitial = import.meta.env.MODE === 'test' ? initialReceptionState : demoReceptionData
   try {
     const raw = window.localStorage.getItem(storageKey)
-    if (!raw) return defaultInitial
+    if (!raw) return initialReceptionState
     const parsed = JSON.parse(raw) as Partial<ReceptionState>
-    if (!Array.isArray(parsed.patients) || !Array.isArray(parsed.intakes)) return defaultInitial
+    if (!Array.isArray(parsed.patients) || !Array.isArray(parsed.intakes)) return initialReceptionState
     return { patients: parsed.patients, intakes: parsed.intakes }
   } catch {
-    return defaultInitial
+    return initialReceptionState
   }
 }
 
@@ -84,9 +83,7 @@ export function ReceptionProvider({ children }: { children: ReactNode }) {
   const refreshData = useCallback(async () => {
     try {
       const [patients, intakes] = await Promise.all([fetchPatients(), fetchIntakes()])
-      if (patients.length || intakes.length) {
-        dispatch({ type: 'SET_STATE', state: { patients, intakes } })
-      }
+      dispatch({ type: 'SET_STATE', state: { patients, intakes } })
     } catch (error) {
       console.warn('Không thể đồng bộ từ máy chủ tiếp nhận:', error)
     }

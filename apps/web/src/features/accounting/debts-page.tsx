@@ -13,6 +13,7 @@ import {
 } from './accounting-format'
 import type { Debt } from './accounting-types'
 import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 
 export function AccountingDebtsPage() {
   const [rows, setRows] = useState<Debt[]>([])
@@ -517,8 +518,7 @@ export function AccountingDebtsPage() {
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Ngày thực hiện:
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}

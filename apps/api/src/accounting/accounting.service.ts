@@ -403,6 +403,7 @@ export class AccountingService {
       roomId?: number;
       effectiveDate: Date;
       reason: string;
+      documentStatus?: string;
     },
     actor: { id: number; role: string },
   ) {
@@ -416,6 +417,9 @@ export class AccountingService {
       where: { sourceType: 'MANUAL_EXPENSE', sourceCode: { startsWith: `PC${dateStr}` } },
     });
     const sourceCode = `PC${dateStr}/${String(count + 1).padStart(4, '0')}`;
+    const resolvedDocStatus =
+      input.documentStatus ??
+      (input.category === 'SALARY' || input.category === 'CARD_FEE' ? 'NOT_REQUIRED' : 'VALID');
 
     return this.prisma.accountingEntry.create({ data: {
       ledgerView: 'CASH', direction: 'OUT', category: input.category,
@@ -423,7 +427,7 @@ export class AccountingService {
       sourceType: 'MANUAL_EXPENSE', sourceCode,
       preTaxAmount: input.amount, taxAmount: 0, totalAmount: input.amount,
       affectsCash: true, paymentMethod: input.method, transactionCode: input.transactionCode,
-      paymentStatus: 'PAID', documentStatus: 'PENDING', reason: input.reason.trim(), actorId: actor.id,
+      paymentStatus: 'PAID', documentStatus: resolvedDocStatus, reason: input.reason.trim(), actorId: actor.id,
     } });
   }
 
@@ -803,6 +807,35 @@ export class AccountingService {
       reason: input.reason, beforeJson: JSON.stringify({ taxRate: entry.taxRate, taxAmount: entry.taxAmount, totalAmount: entry.totalAmount }),
       afterJson: JSON.stringify(tax),
     } });
+    return updated;
+  }
+
+  async updateEntryDocumentStatus(
+    entryId: number,
+    documentStatus: 'VALID' | 'NOT_REQUIRED',
+    actor: { id: number; role?: string },
+  ) {
+    if (actor.role && !['ACCOUNTING_STAFF', 'ADMIN'].includes(actor.role)) {
+      throw new BadRequestException('Chỉ Kế toán hoặc Quản trị viên được cập nhật trạng thái chứng từ.');
+    }
+    const entry = await this.prisma.accountingEntry.findUnique({ where: { id: entryId } });
+    if (!entry) throw new NotFoundException('Không tìm thấy bản ghi kế toán.');
+    await this.assertOpenPeriod(this.prisma, entry.effectiveDate);
+
+    const updated = await this.prisma.accountingEntry.update({
+      where: { id: entryId },
+      data: { documentStatus },
+    });
+    await this.prisma.accountingAuditLog.create({
+      data: {
+        entityType: 'ACCOUNTING_ENTRY',
+        entityId: entryId,
+        action: 'UPDATE_DOCUMENT_STATUS',
+        actorId: actor.id,
+        beforeJson: JSON.stringify({ documentStatus: entry.documentStatus }),
+        afterJson: JSON.stringify({ documentStatus }),
+      },
+    });
     return updated;
   }
 

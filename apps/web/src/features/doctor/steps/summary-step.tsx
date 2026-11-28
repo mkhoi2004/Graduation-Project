@@ -13,6 +13,7 @@ import { downloadSummaryWorkbook } from '../summary-excel'
 import { PatientBanner } from '../components/patient-banner'
 import { DoctorPrintView } from '../doctor-print-view'
 import { PageTitle, inputClass, labelClass } from '../../reception/reception-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 
 export function SummaryStep() {
   const { currentExam, dispatch } = useDoctor()
@@ -41,12 +42,12 @@ export function SummaryStep() {
     return (
       <div>
         <PageTitle
-          eyebrow="Bước 3 / Phân hệ Bác sĩ"
+          eyebrow=""
           title="Tóm tắt kết quả & Kết luận chuyên môn"
           description="Vui lòng gọi hoặc chọn một bệnh nhân từ danh sách chờ trước khi thực hiện bước này."
         />
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-          Chưa có ca khám nào đang mở. Vui lòng quay lại Bước 1 để gọi bệnh nhân.
+          Chưa có ca khám nào đang mở. Vui lòng quay lại Hàng đợi để gọi bệnh nhân.
         </div>
       </div>
     )
@@ -54,20 +55,33 @@ export function SummaryStep() {
 
   const isLocked = currentExam.isLocked || currentExam.status !== 'IN_PROGRESS'
 
-  const handleSaveResult = async () => {
-    if (isLocked) return
+  const saveClinicalResult = async (options?: { showSavedBanner?: boolean }): Promise<boolean> => {
+    if (isLocked) return true
 
     if (!summary.trim()) {
-      setErrorMessage('Vui lòng nhập tóm tắt kết quả khám.')
-      return
+      setErrorMessage('Vui lòng nhập tóm tắt kết quả khám lâm sàng & cận lâm sàng.')
+      return false
     }
     if (!treatmentMethod.trim()) {
-      setErrorMessage('Vui lòng nhập phương pháp điều trị.')
-      return
+      setErrorMessage('Vui lòng nhập phương pháp điều trị đã thực hiện.')
+      return false
     }
     if (!treatmentOrientation.trim()) {
-      setErrorMessage('Vui lòng nhập hướng điều trị tiếp theo.')
-      return
+      setErrorMessage('Vui lòng nhập hướng điều trị tiếp theo & lời dặn bệnh nhân.')
+      return false
+    }
+
+    const saved = currentExam.result
+    const isUnchanged =
+      saved &&
+      saved.summary.trim() === summary.trim() &&
+      saved.treatmentMethod.trim() === treatmentMethod.trim() &&
+      saved.treatmentOrientation.trim() === treatmentOrientation.trim() &&
+      (saved.nextAppointmentDate ?? '') === (nextAppointmentDate ?? '')
+
+    if (isUnchanged && !options?.showSavedBanner) {
+      setErrorMessage(null)
+      return true
     }
 
     try {
@@ -84,12 +98,27 @@ export function SummaryStep() {
 
       const refreshed = await fetchExaminationById(currentExam.id)
       dispatch({ type: 'SET_CURRENT_EXAM', exam: refreshed })
-      setSaveSuccess(true)
-      setTimeout(() => setSaveSuccess(false), 3000)
+      if (options?.showSavedBanner) {
+        setSaveSuccess(true)
+        setTimeout(() => setSaveSuccess(false), 3000)
+      }
+      return true
     } catch (err: any) {
       setErrorMessage(err.message ?? 'Không thể lưu kết quả điều trị.')
+      return false
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleSaveResult = async () => {
+    await saveClinicalResult({ showSavedBanner: true })
+  }
+
+  const handleProceedToFinish = async () => {
+    const ok = await saveClinicalResult({ showSavedBanner: false })
+    if (ok) {
+      dispatch({ type: 'SET_STEP', step: 4 })
     }
   }
 
@@ -155,7 +184,7 @@ export function SummaryStep() {
   return (
     <div>
       <PageTitle
-        eyebrow="Bước 3 / Phân hệ Bác sĩ"
+        eyebrow=""
         title="Tóm tắt kết quả & Kết luận chuyên môn"
         description="Ghi nhận tóm tắt kết quả khám, phương pháp điều trị, hướng điều trị và hẹn ngày tái khám. Cho phép in Phiếu Kết quả tổng kết gửi cho bệnh nhân."
         action={
@@ -172,19 +201,11 @@ export function SummaryStep() {
             </button>
             <button
               type="button"
-              disabled={isLocked || saving}
-              onClick={handleSaveResult}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#dedaff] bg-[#f0efff] px-4 py-2.5 text-xs font-semibold text-[#5546e8] shadow-sm transition hover:bg-[#e4e1ff] disabled:opacity-50"
+              disabled={saving}
+              onClick={handleProceedToFinish}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5546e8] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#483ad3] disabled:opacity-50"
             >
-              <Save className="size-4" />
-              {saving ? 'Đang lưu...' : 'Lưu kết quả'}
-            </button>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'SET_STEP', step: 4 })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5546e8] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#483ad3]"
-            >
-              <span>Tiếp sang Ghi sổ (Bước 4)</span>
+              <span>{saving ? 'Đang lưu...' : 'Tiếp sang Ghi sổ'}</span>
               <ArrowRight className="size-3.5" />
             </button>
           </div>
@@ -261,8 +282,7 @@ export function SummaryStep() {
                 4. Ngày hẹn tái khám (nếu có)
               </label>
               <div className="relative">
-                <input
-                  type="date"
+                <DatePicker
                   id="nextAppointmentDate"
                   disabled={isLocked}
                   value={nextAppointmentDate}

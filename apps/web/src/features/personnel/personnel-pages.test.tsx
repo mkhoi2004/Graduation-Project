@@ -217,8 +217,8 @@ const mockIncentives: ServiceIncentive[] = [
     roleType: 'DOCTOR',
     serviceName: 'Trồng răng Implant Dentium',
     serviceAmount: 25000000,
-    rate: 5.0,
-    incentiveAmount: 1250000,
+    rate: 2.0,
+    incentiveAmount: 500000,
     status: 'VALID',
     completedAt: '2026-10-18T10:00:00.000Z',
   },
@@ -231,8 +231,8 @@ const mockIncentives: ServiceIncentive[] = [
     roleType: 'RECEPTION',
     serviceName: 'Trồng răng Implant Dentium',
     serviceAmount: 25000000,
-    rate: 5.0,
-    incentiveAmount: 1250000,
+    rate: 2.0,
+    incentiveAmount: 500000,
     status: 'VALID',
     completedAt: '2026-10-18T10:00:00.000Z',
   },
@@ -394,8 +394,8 @@ describe('Personnel & HR Feature Pages', () => {
     await waitFor(() => {
       expect(screen.getByText('Quản Lý Bảng Lương & Chi Trả Lương')).toBeInTheDocument();
       expect(screen.getByText('BL202610/0001')).toBeInTheDocument();
-      expect(screen.getByText('58.000.000 đ')).toBeInTheDocument(); // Gross
-      expect(screen.getByText('53.200.000 đ')).toBeInTheDocument(); // Net
+      expect(screen.getByText('58.000.000 VNĐ')).toBeInTheDocument(); // Gross
+      expect(screen.getByText('53.200.000 VNĐ')).toBeInTheDocument(); // Net
     });
 
     // Click print icon button
@@ -408,7 +408,7 @@ describe('Personnel & HR Feature Pages', () => {
     });
   });
 
-  it('5. IncentivePage displays 5% doctor and 5% reception commissions with sync action', async () => {
+  it('5. IncentivePage displays 2% doctor and 2% reception commissions with sync action', async () => {
     render(
       <BrowserRouter>
         <IncentivePage />
@@ -420,7 +420,7 @@ describe('Personnel & HR Feature Pages', () => {
       expect(screen.getAllByText('Trồng răng Implant Dentium').length).toBe(2);
       expect(screen.getByText('Bác sĩ điều trị')).toBeInTheDocument();
       expect(screen.getByText('Tiếp nhận chỉ định')).toBeInTheDocument();
-      expect(screen.getAllByText('1.250.000 đ').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('500.000 VNĐ').length).toBeGreaterThan(0);
     });
 
     const syncBtn = screen.getByRole('button', { name: /Đồng bộ thưởng từ ca khám/i });

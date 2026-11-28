@@ -60,7 +60,7 @@ export function LoginPage() {
 
   return (
     <main className="min-h-screen bg-[#f7f8ff] p-3 text-slate-950 sm:p-5 lg:p-7">
-      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-[1440px] overflow-hidden rounded-[2rem] bg-white shadow-[0_32px_90px_rgba(49,38,145,0.16)] sm:min-h-[calc(100vh-2.5rem)] lg:min-h-[calc(100vh-3.5rem)] lg:grid-cols-[0.95fr_1.05fr]">
+      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] w-full max-w-[96%] overflow-hidden rounded-[2rem] bg-white shadow-[0_32px_90px_rgba(49,38,145,0.16)] sm:min-h-[calc(100vh-2.5rem)] lg:min-h-[calc(100vh-3.5rem)] lg:grid-cols-[0.95fr_1.05fr]">
         <section className="flex items-center px-6 py-10 sm:px-12 lg:px-16 xl:px-24">
           <div className="mx-auto w-full max-w-md">
             <div className="mb-10 flex items-center gap-3.5">
@@ -72,10 +72,6 @@ export function LoginPage() {
             </div>
 
             <div className="mb-8">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#f0efff] px-3 py-1.5 text-xs font-semibold text-[#5546e8]">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-                Không gian làm việc an toàn
-              </div>
               <h1 className="text-4xl font-bold tracking-[-0.05em] text-[#17182b] sm:text-5xl">Chào Mừng Đã Đến </h1>
               <p className="mt-4 leading-7 text-slate-500">Phòng Khám DentalKhoi, vui lòng đăng nhập để tiếp tục quản lý hoạt động phòng khám nha khoa.</p>
             </div>

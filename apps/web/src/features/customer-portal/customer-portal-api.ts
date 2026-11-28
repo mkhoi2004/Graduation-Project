@@ -11,6 +11,19 @@ export interface PublicDentalService {
   unit: string;
 }
 
+export interface PublicDoctorWorkingHour {
+  shiftName: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface PublicDoctor {
+  id: number;
+  fullName: string;
+  title: string;
+  workingHours: PublicDoctorWorkingHour[];
+}
+
 export interface AiChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
@@ -36,6 +49,7 @@ export interface PublicBookingPayload {
   symptoms: string;
   serviceCode?: string;
   serviceName?: string;
+  doctorId?: number;
   appointmentDate?: string;
   appointmentTime?: string;
   priority?: 'Thường' | 'Ưu tiên';
@@ -68,6 +82,17 @@ export async function fetchPublicServices(): Promise<PublicDentalService[]> {
       { id: 4, code: 'extract-wisdom', name: 'Nhổ răng khôn', category: 'Nha khoa cơ bản', price: 500000, unit: '1 chiếc' },
       { id: 5, code: 'whitening-clinic', name: 'Tẩy trắng tại phòng', category: 'Thẩm mỹ & phục hình', price: 3000000, unit: '2 hàm' },
     ];
+  }
+}
+
+export async function fetchPublicDoctors(date?: string): Promise<PublicDoctor[]> {
+  try {
+    const query = date ? `?date=${encodeURIComponent(date)}` : '';
+    const res = await fetch(`${apiUrl}/ai-assistant/doctors${query}`);
+    if (!res.ok) return [];
+    return res.json();
+  } catch {
+    return [];
   }
 }
 

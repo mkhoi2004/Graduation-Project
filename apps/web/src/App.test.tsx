@@ -51,7 +51,7 @@ describe('Dental ERP login', () => {
     render(<App />)
 
     expect(screen.getByText(/phân hệ bác sĩ lâm sàng/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /bước 1: hàng đợi tiếp nhận/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /hàng đợi tiếp nhận/i })).toBeInTheDocument()
   })
 
   it('renders the three warehouse tabs for warehouse management staff', async () => {

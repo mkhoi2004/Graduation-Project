@@ -209,6 +209,7 @@ export interface PayrollItem {
   allowanceAmount: number;
   serviceIncentiveAmount: number;
   otherBonus: number;
+  overtimeHours?: number;
   overtimePay: number;
   grossSalary: number;
   insuranceDeduction: number;

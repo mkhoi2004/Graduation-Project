@@ -6,6 +6,7 @@ import { upsertPatient, validateCitizenId, type Gender, type Patient, type Patie
 import { createPatientApi, updatePatientApi } from './reception-api'
 import { useReception } from './reception-context'
 import { EmptyState, inputClass, labelClass, PageTitle } from './reception-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 
 const emptyDraft: PatientDraft = { fullName: '', dateOfBirth: '', gender: 'Nam', phone: '', citizenId: '', address: '', note: '' }
 
@@ -80,7 +81,7 @@ export function PatientsPage() {
   }
 
   return <>
-    <PageTitle eyebrow="Bước 1" title="Hồ sơ bệnh nhân" description="Tạo bệnh nhân mới hoặc cập nhật hồ sơ có cùng số điện thoại trước khi lập phiếu tiếp nhận." />
+    <PageTitle eyebrow="" title="Hồ sơ bệnh nhân" description="Tạo bệnh nhân mới hoặc cập nhật hồ sơ có cùng số điện thoại trước khi lập phiếu tiếp nhận." />
     <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
       <form onSubmit={submit} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-[#f0efff] text-[#5546e8]"><UserPlus className="size-5" /></div><div><h3 className="font-bold">Thông tin bệnh nhân</h3><p className="text-xs text-slate-400">Các trường có dấu * là bắt buộc</p></div></div>
@@ -97,7 +98,7 @@ export function PatientsPage() {
         ) : null}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="sm:col-span-2"><span className={labelClass}>Họ và tên *</span><input required value={draft.fullName} onChange={(event) => setField('fullName', event.target.value)} className={inputClass} placeholder="Ví dụ: Nguyễn Văn An" /></label>
-          <label><span className={labelClass}>Ngày sinh *</span><input required type="date" value={draft.dateOfBirth} onChange={(event) => setField('dateOfBirth', event.target.value)} className={inputClass} /></label>
+          <label><span className={labelClass}>Ngày sinh *</span><DatePicker required value={draft.dateOfBirth} onChange={(event) => setField('dateOfBirth', event.target.value)} className={inputClass} /></label>
           <label><span className={labelClass}>Giới tính</span><select value={draft.gender} onChange={(event) => setField('gender', event.target.value as Gender)} className={inputClass}><option>Nam</option><option>Nữ</option><option>Khác</option></select></label>
           <label className="sm:col-span-2"><span className={labelClass}>Số điện thoại *</span><input required inputMode="tel" value={draft.phone} onChange={(event) => setField('phone', event.target.value)} className={inputClass} placeholder="0901 234 567" /></label>
           <label className="sm:col-span-2">

@@ -195,7 +195,7 @@ describe('Doctor UI Workflow Steps', () => {
     )
 
     // Navigate to Step 2
-    const step2Tab = await screen.findByRole('button', { name: /bước 2: vật tư y tế tiêu hao/i })
+    const step2Tab = await screen.findByRole('button', { name: /vật tư y tế tiêu hao/i })
     await user.click(step2Tab)
 
     expect(screen.getByText('Găng tay cao su Vglove')).toBeInTheDocument()
@@ -215,7 +215,7 @@ describe('Doctor UI Workflow Steps', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: /bước 2: vật tư y tế tiêu hao/i }))
+    await user.click(await screen.findByRole('button', { name: /vật tư y tế tiêu hao/i }))
     await user.click(screen.getByText('Găng tay cao su Vglove'))
     expect(screen.getByLabelText('Dịch vụ sử dụng vật tư')).toHaveValue('11')
     await user.click(screen.getByRole('button', { name: /^thêm$/i }))
@@ -236,7 +236,7 @@ describe('Doctor UI Workflow Steps', () => {
       </MemoryRouter>,
     )
 
-    const step3Tab = await screen.findByRole('button', { name: /bước 3: tóm tắt kết quả/i })
+    const step3Tab = await screen.findByRole('button', { name: /tóm tắt kết quả/i })
     await user.click(step3Tab)
 
     expect(screen.getByDisplayValue('Răng 46 viêm tủy cấp')).toBeInTheDocument()
@@ -255,6 +255,50 @@ describe('Doctor UI Workflow Steps', () => {
     expect(summaryExcel.downloadSummaryWorkbook).toHaveBeenCalled()
   })
 
+  it('blocks proceeding to Step 4 (Ghi sổ) until all 3 required clinical result fields are filled', async () => {
+    const user = userEvent.setup()
+    const examWithoutResult = { ...mockExam, result: undefined }
+    const examWithResult = { ...mockExam }
+    vi.spyOn(doctorApi, 'fetchCurrentExamining').mockResolvedValue(examWithoutResult)
+    vi.spyOn(doctorApi, 'fetchExaminationById').mockResolvedValue(examWithResult)
+
+    render(
+      <MemoryRouter>
+        <DoctorLayout session={mockDoctorSession} />
+      </MemoryRouter>,
+    )
+
+    const step4Tab = await screen.findByRole('button', { name: /ghi sổ/i })
+    expect(step4Tab).toBeDisabled()
+
+    const step3Tab = screen.getByRole('button', { name: /tóm tắt kết quả & in phiếu/i })
+    await user.click(step3Tab)
+
+    const proceedBtn = screen.getByRole('button', { name: /tiếp sang ghi sổ/i })
+    await user.click(proceedBtn)
+    expect(await screen.findByText(/vui lòng nhập tóm tắt kết quả khám lâm sàng/i)).toBeInTheDocument()
+    expect(doctorApi.updateResultApi).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(/1\. tóm tắt kết quả khám/i), 'Răng 46 sâu ngà')
+    await user.click(proceedBtn)
+    expect(await screen.findByText(/vui lòng nhập phương pháp điều trị đã thực hiện/i)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/2\. phương pháp điều trị/i), 'Trám composite')
+    await user.click(proceedBtn)
+    expect(await screen.findByText(/vui lòng nhập hướng điều trị tiếp theo/i)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/3\. hướng điều trị tiếp theo/i), 'Tránh nhai đồ cứng 24h')
+    await user.click(proceedBtn)
+
+    expect(doctorApi.updateResultApi).toHaveBeenCalledWith(101, {
+      summary: 'Răng 46 sâu ngà',
+      treatmentMethod: 'Trám composite',
+      treatmentOrientation: 'Tránh nhai đồ cứng 24h',
+      nextAppointmentDate: undefined,
+    })
+    expect(await screen.findByText(/kiểm tra lại toàn bộ dữ liệu điều trị trước khi ghi sổ/i)).toBeInTheDocument()
+  })
+
   it('renders Step 4 (Finish) and completes examination', async () => {
     const user = userEvent.setup()
     vi.spyOn(doctorApi, 'fetchCurrentExamining').mockResolvedValue(mockExam)
@@ -265,7 +309,7 @@ describe('Doctor UI Workflow Steps', () => {
       </MemoryRouter>,
     )
 
-    const step4Tab = await screen.findByRole('button', { name: /bước 4: ghi sổ/i })
+    const step4Tab = await screen.findByRole('button', { name: /ghi sổ/i })
     await user.click(step4Tab)
 
     expect(screen.getByText(/kiểm tra lại toàn bộ dữ liệu điều trị trước khi ghi sổ/i)).toBeInTheDocument()
@@ -334,7 +378,7 @@ describe('Doctor UI Workflow Steps', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: /bước 1: hàng đợi tiếp nhận/i }))
+    await user.click(await screen.findByRole('button', { name: /hàng đợi tiếp nhận/i }))
     await user.click(await screen.findByRole('button', { name: /^vắng mặt$/i }))
     expect(screen.getByRole('dialog', { name: /xác nhận bệnh nhân vắng mặt/i })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /xác nhận vắng mặt/i }))
@@ -354,7 +398,7 @@ describe('Doctor UI Workflow Steps', () => {
       </MemoryRouter>,
     )
 
-    const step2Tab = await screen.findByRole('button', { name: /bước 2: vật tư y tế tiêu hao/i })
+    const step2Tab = await screen.findByRole('button', { name: /vật tư y tế tiêu hao/i })
     await user.click(step2Tab)
 
     // Should render default 10 warehouse items from doctor-data fallback

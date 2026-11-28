@@ -41,8 +41,9 @@ import {
 } from './warehouse-api'
 import { exportDocumentsToExcel } from './warehouse-excel'
 import { WarehousePrintView } from './warehouse-print-view'
+import { DatePicker } from '@/components/ui/date-picker'
 
-const money = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' đ'
+const money = (v: number) => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' VNĐ'
 
 function formatDate(dateStr?: string) {
   if (!dateStr) return '—'
@@ -654,9 +655,6 @@ export function WarehouseTransactionsPage() {
       {/* Top Banner / Actions */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#6657e8]">
-            Chứng từ kho · Tab 3
-          </p>
           <h1 className="mt-1 text-3xl font-black tracking-[-0.04em] text-slate-900">
             Quản lý Nhập / Xuất kho
           </h1>
@@ -724,7 +722,7 @@ export function WarehouseTransactionsPage() {
 
       {/* Filter and Search Bar */}
       <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 items-end">
           {/* Keyword Search */}
           <div className="lg:col-span-2">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Tìm kiếm</label>
@@ -744,7 +742,7 @@ export function WarehouseTransactionsPage() {
           </div>
 
           {/* Type Filter */}
-          <div>
+          <div className="lg:col-span-1">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Loại chứng từ</label>
             <select
               value={filterType}
@@ -761,7 +759,7 @@ export function WarehouseTransactionsPage() {
           </div>
 
           {/* Status Filter */}
-          <div>
+          <div className="lg:col-span-1">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Trạng thái</label>
             <select
               value={filterStatus}
@@ -782,29 +780,27 @@ export function WarehouseTransactionsPage() {
           </div>
 
           {/* Date range & Reset */}
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
+          <div className="flex items-end gap-2 lg:col-span-2">
+            <div className="flex-1 min-w-0">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Từ ngày</label>
-              <input
-                type="date"
+              <DatePicker
                 value={filterStartDate}
                 onChange={(e) => {
                   setFilterStartDate(e.target.value)
                   setCurrentPage(1)
                 }}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2.5 text-xs text-slate-800 outline-none focus:border-[#5546e8] focus:bg-white"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-[#5546e8] focus:bg-white"
               />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Đến ngày</label>
-              <input
-                type="date"
+              <DatePicker
                 value={filterEndDate}
                 onChange={(e) => {
                   setFilterEndDate(e.target.value)
                   setCurrentPage(1)
                 }}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2.5 text-xs text-slate-800 outline-none focus:border-[#5546e8] focus:bg-white"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-[#5546e8] focus:bg-white"
               />
             </div>
             <button
@@ -818,7 +814,7 @@ export function WarehouseTransactionsPage() {
                 setCurrentPage(1)
                 loadData()
               }}
-              className="mt-6 rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              className="h-[38px] w-[38px] shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50/50 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition shadow-sm"
               title="Làm mới bộ lọc"
             >
               <RefreshCw className="size-4" />
@@ -1125,9 +1121,6 @@ export function WarehouseTransactionsPage() {
           <div className="relative my-8 w-full max-w-5xl rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b pb-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-                  Phiếu Nhập Kho (MVT)
-                </span>
                 <h2 className="text-xl font-black text-slate-900">
                   {editingDocId ? 'Chỉnh sửa phiếu nhập kho' : 'Lập phiếu nhập kho mới'}
                 </h2>
@@ -1315,9 +1308,8 @@ export function WarehouseTransactionsPage() {
                             </td>
 
                             {/* Expiry Date */}
-                            <td className="p-2.5">
-                              <input
-                                type="date"
+                            <td className="p-2.5 min-w-[145px]">
+                              <DatePicker
                                 required={isVoCam || isThuong}
                                 value={line.expiryDate}
                                 onChange={(e) => updateReceiptLine(idx, 'expiryDate', e.target.value)}
@@ -1457,9 +1449,6 @@ export function WarehouseTransactionsPage() {
           <div className="relative my-8 w-full max-w-5xl rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b pb-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-                  Phiếu Xuất Kho (XVT)
-                </span>
                 <h2 className="text-xl font-black text-slate-900">Lập phiếu xuất kho mới</h2>
               </div>
               <button
@@ -1812,9 +1801,6 @@ export function WarehouseTransactionsPage() {
           <div className="relative my-8 w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b pb-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#5546e8]">
-                  Chi tiết chứng từ kho
-                </span>
                 <h2 className="text-xl font-black text-slate-900">{detailModalDoc.code}</h2>
               </div>
               <button

@@ -10,11 +10,12 @@ import {
   Filter,
   Info,
   Layers,
+  RotateCcw,
   Scale,
   TrendingUp,
 } from 'lucide-react'
 import { fetchOverview, fetchPerformanceDetails } from './accounting-api'
-import { categoryLabel, formatCurrency, methodLabel } from './accounting-format'
+import { categoryLabel, formatCurrency, formatDate, methodLabel } from './accounting-format'
 import type { AccountingOverview, PerformanceDetail } from './accounting-types'
 import { Card, PageHeading, Pagination, selectClass } from './accounting-ui'
 import { clinicRooms, dentalServices, doctors } from '../reception/reception-data'
@@ -58,6 +59,7 @@ export function AccountingOverviewPage() {
   const [data, setData] = useState<AccountingOverview | null>(null)
   const [perfDetail, setPerfDetail] = useState<PerformanceDetail | null>(null)
   const [loading, setLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState('')
 
   // Global filters
@@ -79,9 +81,8 @@ export function AccountingOverviewPage() {
     setEndDate(dates.end)
   }
 
-  useEffect(() => {
-    let active = true
-
+  const loadData = async (silent = false) => {
+    if (!silent) setIsRefreshing(true)
     const filters = {
       startDate: startDate || undefined,
       endDate: endDate || undefined,
@@ -90,29 +91,32 @@ export function AccountingOverviewPage() {
       supplyType: supplyType || undefined,
     }
 
-    Promise.all([
-      fetchOverview(filters),
-      fetchPerformanceDetails({
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-        roomId: roomId ? Number(roomId) : undefined,
-      }),
-    ])
-      .then(([overviewRes, perfRes]) => {
-        if (!active) return
-        setData(overviewRes)
-        setPerfDetail(perfRes)
-        setLoading(false)
-      })
-      .catch((err) => {
-        if (!active) return
-        setError(err instanceof Error ? err.message : 'Không thể tải tổng quan kế toán.')
-        setLoading(false)
-      })
-
-    return () => {
-      active = false
+    try {
+      const [overviewRes, perfRes] = await Promise.all([
+        fetchOverview(filters),
+        fetchPerformanceDetails({
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
+          roomId: roomId ? Number(roomId) : undefined,
+        }),
+      ])
+      setData(overviewRes)
+      setPerfDetail(perfRes)
+      setError('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải tổng quan kế toán.')
+    } finally {
+      setLoading(false)
+      setIsRefreshing(false)
     }
+  }
+
+  useEffect(() => {
+    void loadData(false)
+    const timer = setInterval(() => {
+      void loadData(true)
+    }, 30000)
+    return () => clearInterval(timer)
   }, [startDate, endDate, roomId, serviceType, supplyType])
 
   if (loading && !data) {
@@ -148,6 +152,16 @@ export function AccountingOverviewPage() {
         description="Trình bày tách bạch ba góc nhìn: Dòng tiền thực tế, Hiệu quả kinh doanh và Quản trị công nợ."
         action={
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => loadData(false)}
+              disabled={isRefreshing}
+              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:border-[#5546e8] hover:text-[#5546e8] transition"
+              title="Cập nhật số liệu mới nhất tức thì"
+            >
+              <RotateCcw className={`size-3.5 ${isRefreshing ? 'animate-spin text-[#5546e8]' : ''}`} />
+              <span>{isRefreshing ? 'Đang cập nhật...' : 'Làm mới'}</span>
+            </button>
             <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="size-3.5 text-emerald-600" />
               Sổ sách cân khớp
@@ -240,7 +254,7 @@ export function AccountingOverviewPage() {
             <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
               <Calendar className="size-4 text-[#5546e8]" />
               <span>
-                {startDate && endDate ? `${startDate} → ${endDate}` : 'Toàn thời gian'}
+                {startDate && endDate ? `${formatDate(startDate)} → ${formatDate(endDate)}` : 'Toàn thời gian'}
               </span>
             </div>
           </div>

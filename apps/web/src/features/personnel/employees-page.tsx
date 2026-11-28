@@ -3,6 +3,7 @@ import { Briefcase, Building2, Search, Stethoscope, UserMinus, UserPlus, Users }
 import { personnelApi } from './personnel-api';
 import type { Employee, PersonnelOverviewData } from './personnel-types';
 import { Card, formatDate, formatVnd, inputClass, Message, Modal, PageHeading, PaginationBar, selectClass } from './personnel-ui';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -350,9 +351,8 @@ export function EmployeesPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">Ngày sinh (*)</label>
-                <input
+                <DatePicker
                   required
-                  type="date"
                   value={form.dateOfBirth}
                   onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
                   className={inputClass}
@@ -440,9 +440,8 @@ export function EmployeesPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">Ngày vào làm (*)</label>
-                <input
+                <DatePicker
                   required
-                  type="date"
                   value={form.joinDate}
                   onChange={(e) => setForm({ ...form, joinDate: e.target.value })}
                   className={inputClass}
@@ -666,9 +665,8 @@ export function EmployeesPage() {
 
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">Ngày chính thức nghỉ việc (*)</label>
-              <input
+              <DatePicker
                 required
-                type="date"
                 value={termForm.terminationDate}
                 onChange={(e) => setTermForm({ ...termForm, terminationDate: e.target.value })}
                 className={inputClass}

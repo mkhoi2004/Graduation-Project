@@ -184,16 +184,7 @@ export function PersonnelPrintView({
               </div>
             )}
 
-            {/* On-screen Print Guidance Banner */}
-            <div className="no-print mb-3 w-full rounded-xl border border-amber-200 bg-amber-50/95 px-3.5 py-2 text-xs text-amber-900 shadow-sm backdrop-blur flex items-center gap-2.5">
-              <span className="text-base shrink-0">💡</span>
-              <div className="leading-snug">
-                <span className="font-bold">Mẹo in sạch không dính link web / ngày giờ:</span> Trong hộp thoại in của trình duyệt (Ctrl + P), hãy bấm{' '}
-                <strong className="underline decoration-amber-500 underline-offset-2">Cài đặt khác (More settings)</strong> ➔{' '}
-                <strong>Bỏ tích ô &ldquo;Tiêu đề đầu trang và chân trang&rdquo; (Headers and footers)</strong>.{' '}
-                <span className="text-amber-700 italic">(Chỉ cần bỏ tích 1 lần, trình duyệt Chrome sẽ tự nhớ vĩnh viễn)</span>.
-              </div>
-            </div>
+
 
             {/* PRINT CONTENT - STRICT DENTAL A5 PORTRAIT (148mm x 210mm) */}
             <div
@@ -285,7 +276,7 @@ export function PersonnelPrintView({
                     </tr>
                     <tr>
                       <td className="px-3 py-1.5 font-medium text-indigo-700">
-                        4. Thưởng chuyên môn theo dịch vụ (5%)
+                        4. Thưởng chuyên môn theo dịch vụ (2%)
                       </td>
                       <td className="px-3 py-1.5 text-right font-mono font-bold text-indigo-700">
                         {formatVnd(item.serviceIncentiveAmount)}

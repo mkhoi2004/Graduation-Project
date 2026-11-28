@@ -144,7 +144,7 @@ export function PayrollPage() {
     <div>
       <PageHeading
         title="Quản Lý Bảng Lương & Chi Trả Lương"
-        description="Tính lương theo công thực tế, phụ cấp, thưởng dịch vụ 5%, bảo hiểm xã hội và xuất phiếu lương A5"
+        description="Tính lương theo công thực tế, phụ cấp, thưởng dịch vụ 2%, bảo hiểm xã hội và xuất phiếu lương A5"
         action={
           <button
             onClick={() => setShowCreateModal(true)}
@@ -288,7 +288,7 @@ export function PayrollPage() {
                   <th className="px-4 py-3 text-center">Công (TT/C)</th>
                   <th className="px-4 py-3 text-right">Lương theo công</th>
                   <th className="px-4 py-3 text-right">Phụ cấp</th>
-                  <th className="px-4 py-3 text-right">Thưởng DV (5%)</th>
+                  <th className="px-4 py-3 text-right">Thưởng DV (2%)</th>
                   <th className="px-4 py-3 text-right font-bold text-slate-900">Lương gộp</th>
                   <th className="px-4 py-3 text-right text-rose-600">Khấu trừ</th>
                   <th className="px-4 py-3 text-right font-black text-emerald-700">Thực nhận</th>
@@ -468,7 +468,8 @@ export function PayrollPage() {
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
               <p>Lương cơ bản: <strong>{formatVnd(editingItem.baseSalary)}</strong></p>
               <p>Công thực tế: <strong>{editingItem.actualDays} / {editingItem.standardDays} ngày</strong></p>
-              <p>Thưởng dịch vụ 5%: <strong>{formatVnd(editingItem.serviceIncentiveAmount)}</strong></p>
+              <p>Thời gian tăng ca: <strong className="text-indigo-700">{Number(editingItem.overtimeHours || 0).toFixed(2)} giờ</strong></p>
+              <p>Thưởng dịch vụ 2%: <strong>{formatVnd(editingItem.serviceIncentiveAmount)}</strong></p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -496,11 +497,29 @@ export function PayrollPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="mb-1 block text-xs font-bold text-slate-700">Lương làm thêm giờ / Tăng ca (VNĐ)</label>
-                <span className="text-[11px] text-indigo-600 font-mono">
-                  Đơn giá: {Math.round(editingItem.baseSalary / 208).toLocaleString('vi-VN')} đ/h
-                </span>
+                <div className="flex items-center gap-2">
+                  {Number(editingItem.overtimeHours || 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const otHours = Number(editingItem.overtimeHours || 0)
+                        const hourlyRate = editingItem.baseSalary / (Math.max(1, Number(editingItem.standardDays || 26)) * 8)
+                        setItemForm({
+                          ...itemForm,
+                          overtimePay: Math.round(hourlyRate * 1.5 * otHours),
+                        })
+                      }}
+                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                    >
+                      Tính {Number(editingItem.overtimeHours || 0).toFixed(2)}h × 150%
+                    </button>
+                  )}
+                  <span className="text-[11px] text-indigo-600 font-mono">
+                    Đơn giá: {Math.round(editingItem.baseSalary / 208).toLocaleString('vi-VN')} VNĐ/h
+                  </span>
+                </div>
               </div>
               <input
                 type="number"

@@ -13,6 +13,7 @@ import {
   createRefund,
   fetchCash,
   fetchLosses,
+  updateEntryDocumentStatus,
 } from './accounting-api'
 import {
   categoryLabel,
@@ -23,6 +24,7 @@ import {
 } from './accounting-format'
 import type { AccountingEntry } from './accounting-types'
 import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 import { AccountingPrintView } from './accounting-print-view'
 import { clinicRooms } from '../reception/reception-data'
 
@@ -127,6 +129,7 @@ export function AccountingCashPage() {
     const transactionCode = (form.get('transactionCode') as string) || undefined
     const reason = form.get('reason') as string
     const roomId = form.get('roomId') ? Number(form.get('roomId')) : undefined
+    const documentStatus = (form.get('documentStatus') as string) || undefined
 
     try {
       await createExpense({
@@ -137,12 +140,25 @@ export function AccountingCashPage() {
         transactionCode,
         roomId,
         reason,
+        documentStatus,
       })
       setMessage('Đã ghi nhận khoản chi thành công và tạo số phiếu chi PC.')
       setIsExpenseModalOpen(false)
       void loadData()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi khi ghi nhận khoản chi.')
+    }
+  }
+
+  async function handleConfirmDocumentStatus(entry: AccountingEntry) {
+    setError('')
+    setMessage('')
+    try {
+      await updateEntryDocumentStatus(entry.id, 'VALID')
+      setMessage(`Đã cập nhật trạng thái chứng từ phiếu ${entry.sourceCode} thành Đã có HĐ.`)
+      void loadData()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái chứng từ.')
     }
   }
 
@@ -530,11 +546,22 @@ export function AccountingCashPage() {
 
                     {/* Trạng thái chứng từ */}
                     <td className="p-3 text-center">
-                      <span
-                        className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${docBadge.className}`}
-                      >
-                        {docBadge.label}
-                      </span>
+                      {row.documentStatus === 'PENDING' && row.sourceType === 'MANUAL_EXPENSE' ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleConfirmDocumentStatus(row)}
+                          title="Bấm để xác nhận Đã có HĐ và in Phiếu Chi"
+                          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold transition hover:brightness-95 ${docBadge.className}`}
+                        >
+                          {docBadge.label}
+                        </button>
+                      ) : (
+                        <span
+                          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${docBadge.className}`}
+                        >
+                          {docBadge.label}
+                        </span>
+                      )}
                     </td>
 
                     {/* Thao tác */}
@@ -637,9 +664,8 @@ export function AccountingCashPage() {
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Ngày thực chi:
               </label>
-              <input
+              <DatePicker
                 name="effectiveDate"
-                type="date"
                 required
                 defaultValue={todayDate}
                 className={inputClass}
@@ -673,6 +699,17 @@ export function AccountingCashPage() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Trạng thái chứng từ / Hóa đơn:
+            </label>
+            <select name="documentStatus" defaultValue="VALID" className={selectClass}>
+              <option value="VALID">Đã có HĐ / Chứng từ</option>
+              <option value="NOT_REQUIRED">Không yêu cầu hóa đơn (Chi lương / Phí thẻ)</option>
+              <option value="PENDING">Chờ hóa đơn</option>
+            </select>
           </div>
 
           <div>

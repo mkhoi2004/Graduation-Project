@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { completeExaminationApi, fetchExaminationById, recordPrintHistoryApi, unlockExaminationApi } from '../doctor-api'
 import { useDoctor } from '../doctor-context'
+import { hasCompleteClinicalResult } from '../doctor-types'
 import { PatientBanner } from '../components/patient-banner'
 import { PageTitle, inputClass, labelClass } from '../../reception/reception-ui'
 import { getSession } from '@/lib/auth-session'
@@ -45,12 +46,12 @@ export function FinishStep() {
     return (
       <div>
         <PageTitle
-          eyebrow="Bước 4 / Phân hệ Bác sĩ"
+          eyebrow=""
           title="Ghi sổ & Hoàn thành ca khám"
           description="Vui lòng gọi hoặc chọn một bệnh nhân từ danh sách chờ trước khi thực hiện bước này."
         />
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-          Chưa có ca khám nào đang mở. Vui lòng quay lại Bước 1 để gọi bệnh nhân.
+          Chưa có ca khám nào đang mở. Vui lòng quay lại Hàng đợi để gọi bệnh nhân.
         </div>
       </div>
     )
@@ -59,8 +60,15 @@ export function FinishStep() {
   const isCompleted = currentExam.status === 'COMPLETED'
   const isCancelled = currentExam.status === 'CANCELLED'
   const isFinished = isCompleted || isCancelled
+  const hasRequiredResult = hasCompleteClinicalResult(currentExam)
 
   const handleComplete = async () => {
+    if (!hasRequiredResult) {
+      setErrorMessage(
+        'Vui lòng nhập đầy đủ Tóm tắt kết quả khám, Phương pháp điều trị và Hướng điều trị tiếp theo trước khi Ghi sổ.',
+      )
+      return
+    }
     try {
       setCompleting(true)
       setErrorMessage(null)
@@ -139,7 +147,7 @@ export function FinishStep() {
   return (
     <div>
       <PageTitle
-        eyebrow="Bước 4 / Phân hệ Bác sĩ"
+        eyebrow=""
         title="Ghi sổ & Hoàn tất ca khám"
         description="Kiểm tra lại toàn bộ dữ liệu điều trị trước khi Ghi sổ. Sau khi ghi sổ, hồ sơ sẽ được khóa lại, tồn kho vật tư được trừ chính thức và doanh thu/chi phí được chuyển sang kế toán."
         action={
@@ -150,7 +158,7 @@ export function FinishStep() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
             >
               <ArrowLeft className="size-3.5" />
-              <span>Quay lại Hàng đợi (Bước 1)</span>
+              <span>Quay lại Hàng đợi</span>
             </button>
 
             {isFinished && (
@@ -168,7 +176,7 @@ export function FinishStep() {
             {!isFinished && (
               <button
                 type="button"
-                disabled={completing}
+                disabled={completing || !hasRequiredResult}
                 onClick={handleComplete}
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-50"
               >
@@ -204,6 +212,24 @@ export function FinishStep() {
         <div className="mb-6 flex items-center gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">
           <AlertCircle className="size-5 text-red-500 shrink-0" />
           <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {!isFinished && !hasRequiredResult && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-800">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="size-5 text-amber-600 shrink-0" />
+            <span>
+              Chưa đủ thông tin chuyên môn bắt buộc (Tóm tắt kết quả khám, Phương pháp điều trị, Hướng điều trị tiếp theo) để Ghi sổ.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => dispatch({ type: 'SET_STEP', step: 3 })}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-amber-700"
+          >
+            Quay lại Tóm tắt kết quả
+          </button>
         </div>
       )}
 

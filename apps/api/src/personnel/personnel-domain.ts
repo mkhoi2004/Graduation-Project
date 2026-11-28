@@ -134,7 +134,7 @@ export function calculateSalary(input: SalaryCalculationInput): SalaryCalculatio
   };
 }
 
-export function calculateServiceIncentive(serviceAmount: number, rate = 5.0): number {
+export function calculateServiceIncentive(serviceAmount: number, rate = 2.0): number {
   if (serviceAmount <= 0 || rate <= 0) return 0;
   return Math.round((serviceAmount * rate) / 100);
 }

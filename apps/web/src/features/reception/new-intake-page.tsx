@@ -63,7 +63,7 @@ export function NewIntakePage() {
   }
 
   return <>
-    <PageTitle eyebrow="Bước 2" title="Tạo phiếu tiếp nhận" description="Mỗi lần bệnh nhân đến khám sẽ có một mã TNK riêng để theo dõi quá trình thực hiện." />
+    <PageTitle eyebrow="" title="Tạo phiếu tiếp nhận" description="Mỗi lần bệnh nhân đến khám sẽ có một mã TNK riêng để theo dõi quá trình thực hiện." />
     {!patients.length ? <EmptyState icon={<UsersRound className="size-6" />} title="Cần có hồ sơ bệnh nhân" description="Hãy tạo bệnh nhân trước khi lập phiếu tiếp nhận." action={<Link to="/reception/patients" className="inline-flex h-10 items-center rounded-xl bg-[#5546e8] px-4 text-sm font-semibold text-white">Tạo bệnh nhân</Link>} /> :
       <form onSubmit={submit} className="mx-auto max-w-3xl rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
         <div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-2xl bg-[#f0efff] text-[#5546e8]"><ClipboardPlus className="size-5" /></div><div><h3 className="font-bold">Thông tin lần tiếp nhận</h3><p className="text-sm text-slate-400">Mã TNK được sinh tự động khi lưu</p></div></div>

@@ -8,8 +8,8 @@ export const selectClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10';
 
 export function formatVnd(amount: number | null | undefined): string {
-  if (amount == null || isNaN(Number(amount))) return '0 đ';
-  return `${Math.round(Number(amount)).toLocaleString('vi-VN')} đ`;
+  if (amount == null || isNaN(Number(amount))) return '0 VNĐ';
+  return `${Math.round(Number(amount)).toLocaleString('vi-VN')} VNĐ`;
 }
 
 export function formatDate(dateString: string | null | undefined): string {
@@ -34,9 +34,6 @@ export function PageHeading({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="mb-1 text-xs font-bold uppercase tracking-widest text-indigo-600">
-          Hành chính Nhân sự & Tiền lương
-        </p>
         <h1 className="text-2xl font-black tracking-tight text-slate-900">{title}</h1>
         <p className="mt-1 text-sm text-slate-500">{description}</p>
       </div>

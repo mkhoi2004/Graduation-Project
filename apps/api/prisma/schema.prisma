@@ -98,6 +98,7 @@ model DentalService {
   defaultTaxRate    Decimal?        @db.Decimal(5, 2)
   isActive          Boolean         @default(true)
   intakeServices    IntakeService[]
+  supplyNorms       ServiceSupplyNorm[]
   createdAt         DateTime        @default(now()) @db.DateTime2
   updatedAt         DateTime        @updatedAt @db.DateTime2
 
@@ -264,43 +265,6 @@ model Payment {
 // BACKUP / AUDIT TABLES FOR DELETED RECORDS
 // ==========================================
 
-model RoleDeleted {
-  id           Int       @id @default(autoincrement())
-  originalId   Int?
-  code         String    @db.VarChar(50)
-  name         String    @db.NVarChar(100)
-  description  String    @db.NVarChar(1000)
-  createdAt    DateTime? @db.DateTime2
-  updatedAt    DateTime? @db.DateTime2
-  deletedAt    DateTime  @default(now()) @db.DateTime2
-  deletedBy    String?   @db.NVarChar(100)
-  deleteReason String?   @db.NVarChar(500)
-
-  @@index([code])
-  @@index([originalId])
-  @@index([deletedAt])
-}
-
-model UserDeleted {
-  id           Int       @id @default(autoincrement())
-  originalId   Int?
-  username     String    @db.VarChar(50)
-  fullName     String    @db.NVarChar(150)
-  passwordHash String    @db.VarChar(255)
-  isActive     Boolean   @default(true)
-  roleId       Int?
-  createdAt    DateTime? @db.DateTime2
-  updatedAt    DateTime? @db.DateTime2
-  deletedAt    DateTime  @default(now()) @db.DateTime2
-  deletedBy    String?   @db.NVarChar(100)
-  deleteReason String?   @db.NVarChar(500)
-
-  @@index([username])
-  @@index([originalId])
-  @@index([roleId])
-  @@index([deletedAt])
-}
-
 model PatientDeleted {
   id           Int       @id @default(autoincrement())
   originalId   Int?
@@ -321,45 +285,6 @@ model PatientDeleted {
   @@index([code])
   @@index([phone])
   @@index([fullName])
-  @@index([originalId])
-  @@index([deletedAt])
-}
-
-model ClinicRoomDeleted {
-  id           Int       @id @default(autoincrement())
-  originalId   Int?
-  code         String    @db.VarChar(50)
-  name         String    @db.NVarChar(100)
-  description  String?   @db.NVarChar(500)
-  isActive     Boolean   @default(true)
-  createdAt    DateTime? @db.DateTime2
-  updatedAt    DateTime? @db.DateTime2
-  deletedAt    DateTime  @default(now()) @db.DateTime2
-  deletedBy    String?   @db.NVarChar(100)
-  deleteReason String?   @db.NVarChar(500)
-
-  @@index([code])
-  @@index([originalId])
-  @@index([deletedAt])
-}
-
-model DentalServiceDeleted {
-  id           Int       @id @default(autoincrement())
-  originalId   Int?
-  code         String    @db.VarChar(50)
-  name         String    @db.NVarChar(150)
-  category     String    @db.NVarChar(100)
-  price        Int
-  unit         String    @db.NVarChar(50)
-  isActive     Boolean   @default(true)
-  createdAt    DateTime? @db.DateTime2
-  updatedAt    DateTime? @db.DateTime2
-  deletedAt    DateTime  @default(now()) @db.DateTime2
-  deletedBy    String?   @db.NVarChar(100)
-  deleteReason String?   @db.NVarChar(500)
-
-  @@index([code])
-  @@index([category])
   @@index([originalId])
   @@index([deletedAt])
 }
@@ -491,10 +416,26 @@ model MedicalSupply {
   inventoryBatches    InventoryBatch[]
   stockDocumentLines  StockDocumentLine[]
   stockLedgerEntries  StockLedgerEntry[]
+  serviceNorms        ServiceSupplyNorm[]
   createdAt           DateTime            @default(now()) @db.DateTime2
   updatedAt           DateTime            @updatedAt @db.DateTime2
 
   @@index([group])
+}
+
+model ServiceSupplyNorm {
+  id              Int           @id @default(autoincrement())
+  serviceId       Int
+  service         DentalService @relation(fields: [serviceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  supplyId        Int
+  supply          MedicalSupply @relation(fields: [supplyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  defaultQuantity Int           @default(1)
+  createdAt       DateTime      @default(now()) @db.DateTime2
+  updatedAt       DateTime      @updatedAt @db.DateTime2
+
+  @@unique([serviceId, supplyId])
+  @@index([serviceId])
+  @@index([supplyId])
 }
 
 model Supplier {
@@ -1168,26 +1109,6 @@ model ExaminationAuditLogDeleted {
 // WAREHOUSE BACKUP / AUDIT DELETED TABLES
 // ==========================================
 
-model SupplierDeleted {
-  id           Int       @id @default(autoincrement())
-  originalId   Int?
-  code         String    @db.VarChar(30)
-  name         String    @db.NVarChar(200)
-  phone        String?   @db.VarChar(30)
-  address      String?   @db.NVarChar(500)
-  taxCode      String?   @db.VarChar(30)
-  isActive     Boolean   @default(true)
-  createdAt    DateTime? @db.DateTime2
-  updatedAt    DateTime? @db.DateTime2
-  deletedAt    DateTime  @default(now()) @db.DateTime2
-  deletedBy    String?   @db.NVarChar(100)
-  deleteReason String?   @db.NVarChar(500)
-
-  @@index([code])
-  @@index([originalId])
-  @@index([deletedAt])
-}
-
 model InventoryBatchDeleted {
   id                  Int       @id @default(autoincrement())
   originalId          Int?
@@ -1337,27 +1258,6 @@ model WarehouseAuditLogDeleted {
   actorId      Int?
   changesJson  String?   @db.NVarChar(Max)
   createdAt    DateTime? @db.DateTime2
-  deletedAt    DateTime  @default(now()) @db.DateTime2
-  deletedBy    String?   @db.NVarChar(100)
-  deleteReason String?   @db.NVarChar(500)
-
-  @@index([documentId])
-  @@index([originalId])
-  @@index([deletedAt])
-}
-
-model AccountingWarehouseEntryDeleted {
-  id           Int       @id @default(autoincrement())
-  originalId   Int?
-  documentId   Int
-  eventType    String    @db.VarChar(40)
-  goodsAmount  Int       @default(0)
-  vatAmount    Int       @default(0)
-  totalAmount  Int       @default(0)
-  payloadJson  String    @db.NVarChar(Max)
-  status       String    @db.VarChar(20)
-  createdAt    DateTime? @db.DateTime2
-  sentAt       DateTime? @db.DateTime2
   deletedAt    DateTime  @default(now()) @db.DateTime2
   deletedBy    String?   @db.NVarChar(100)
   deleteReason String?   @db.NVarChar(500)
@@ -1646,7 +1546,7 @@ model ServiceIncentive {
   roleType        String   @db.VarChar(20) // DOCTOR | RECEPTION
   serviceName     String   @db.NVarChar(150)
   serviceAmount   Int
-  rate            Decimal  @default(5.00) @db.Decimal(5, 2)
+  rate            Decimal  @default(2.00) @db.Decimal(5, 2)
   incentiveAmount Int
   status          String   @default("VALID") @db.VarChar(20) // VALID | PAUSED | EXCLUDED | NEEDS_ATTENTION
   payrollItemId   Int?

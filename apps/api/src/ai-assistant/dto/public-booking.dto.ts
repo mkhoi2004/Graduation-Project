@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class PublicBookingDto {
   @IsString()
@@ -36,6 +37,11 @@ export class PublicBookingDto {
   @IsOptional()
   @IsString()
   serviceName?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  doctorId?: number;
 
   @IsOptional()
   @IsString()

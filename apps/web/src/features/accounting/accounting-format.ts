@@ -1,9 +1,7 @@
 export const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
+  `${new Intl.NumberFormat('vi-VN', {
     maximumFractionDigits: 0,
-  }).format(value ?? 0)
+  }).format(Math.round(value ?? 0))} VNĐ`
 
 export const formatDate = (value?: string | Date) => {
   if (!value) return '—'
@@ -60,7 +58,7 @@ export const methodLabel = (value?: string) => {
 export const documentStatusBadge = (status?: string) => {
   switch (status) {
     case 'VALID':
-      return { label: 'Hóa đơn đúng', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      return { label: 'Đã có HĐ', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
     case 'INVALID':
       return { label: 'Hóa đơn sai', className: 'bg-rose-50 text-rose-700 border-rose-200' }
     case 'PENDING':

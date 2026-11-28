@@ -10,6 +10,7 @@ import { createInvoice, fetchPendingStockDocuments, fetchSupplierInvoices } from
 import { formatCurrency, formatDate } from './accounting-format'
 import type { PendingStockDocument, SupplierInvoice } from './accounting-types'
 import { Card, inputClass, Message, Modal, PageHeading, Pagination, selectClass } from './accounting-ui'
+import { DatePicker } from '@/components/ui/date-picker'
 
 const CLINIC_INFO = {
   name: 'PHÒNG KHÁM NHA KHOA DENTALKHOI',
@@ -463,8 +464,7 @@ export function AccountingInvoicesPage() {
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Ngày lập hóa đơn:
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={invoiceDate}
                 onChange={(e) => setInvoiceDate(e.target.value)}

@@ -452,6 +452,40 @@ async function main() {
     }
   }
 
+  // 4.1 Định mức VTTH theo từng dịch vụ nha khoa
+  const serviceSupplyNormMap: Record<string, string[]> = {
+    cleaning: ['gloves-vglove'],
+    filling: ['gloves-vglove', 'composite-3m', 'needle-shinject', 'anesthetic-septanest'],
+    'root-front': ['gloves-vglove', 'gutta-meta', 'composite-3m', 'needle-shinject', 'anesthetic-septanest'],
+    'root-molar': ['gloves-vglove', 'gutta-meta', 'composite-3m', 'needle-shinject', 'anesthetic-septanest'],
+    'extract-normal': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest'],
+    'extract-wisdom': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest'],
+    'whitening-clinic': ['gloves-vglove'],
+    'whitening-home': ['gloves-vglove'],
+    'crown-metal': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx'],
+    'crown-ceramic': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx'],
+    'crown-premium': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx'],
+    'braces-metal': ['gloves-vglove'],
+    'braces-ceramic': ['gloves-vglove'],
+    aligner: ['gloves-vglove'],
+  };
+  const allServicesForNorm = await prisma.dentalService.findMany();
+  const serviceByCode = new Map(allServicesForNorm.map((s) => [s.code, s]));
+  const supplyByCode = new Map(seededSupplies.map((s) => [s.code, s]));
+  for (const [serviceCode, supplyCodes] of Object.entries(serviceSupplyNormMap)) {
+    const svc = serviceByCode.get(serviceCode);
+    if (!svc) continue;
+    for (const supplyCode of supplyCodes) {
+      const sup = supplyByCode.get(supplyCode);
+      if (!sup) continue;
+      await prisma.serviceSupplyNorm.upsert({
+        where: { serviceId_supplyId: { serviceId: svc.id, supplyId: sup.id } },
+        update: { defaultQuantity: 1 },
+        create: { serviceId: svc.id, supplyId: sup.id, defaultQuantity: 1 },
+      });
+    }
+  }
+
   const paper = seededSupplies.find((item) => item.code === 'paper-a4');
   if (paper) {
     await prisma.stockDocument.upsert({

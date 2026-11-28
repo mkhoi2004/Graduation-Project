@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { PrismaService } from '../infrastructure/database/prisma.service.js';
 import type { AuthenticatedPersonnelUser } from './personnel.guard.js';
 import {
+  calculateOvertimePay,
   calculateSalary,
   calculateServiceIncentive,
   DEFAULT_WORKING_HOURS,
@@ -1715,9 +1716,9 @@ export class PersonnelService {
 
       for (const line of exam.intake.services) {
         const lineAmount = line.amount;
-        const incentiveAmount = calculateServiceIncentive(lineAmount, 5.0);
+        const incentiveAmount = calculateServiceIncentive(lineAmount, 2.0);
 
-        // Doctor incentive (5%)
+        // Doctor incentive (2%)
         if (doctorEmp) {
           const existingDoc = await this.prisma.serviceIncentive.findUnique({
             where: { intakeServiceId_roleType: { intakeServiceId: line.id, roleType: 'DOCTOR' } },
@@ -1731,7 +1732,7 @@ export class PersonnelService {
                 roleType: 'DOCTOR',
                 serviceName: line.service.name,
                 serviceAmount: lineAmount,
-                rate: 5.0,
+                rate: 2.0,
                 incentiveAmount,
                 status: 'VALID',
                 completedAt: exam.completedAt || new Date(),
@@ -1741,7 +1742,7 @@ export class PersonnelService {
           }
         }
 
-        // Reception incentive (5%)
+        // Reception incentive (2%)
         if (receptionEmp) {
           const existingRec = await this.prisma.serviceIncentive.findUnique({
             where: { intakeServiceId_roleType: { intakeServiceId: line.id, roleType: 'RECEPTION' } },
@@ -1755,7 +1756,7 @@ export class PersonnelService {
                 roleType: 'RECEPTION',
                 serviceName: line.service.name,
                 serviceAmount: lineAmount,
-                rate: 5.0,
+                rate: 2.0,
                 incentiveAmount,
                 status: 'VALID',
                 completedAt: exam.completedAt || new Date(),
@@ -1816,6 +1817,34 @@ export class PersonnelService {
 
     if (!payroll) throw new NotFoundException('Không tìm thấy bảng lương.');
 
+    const startMonth = new Date(Date.UTC(payroll.year, payroll.month - 1, 1));
+    const endMonth = new Date(Date.UTC(payroll.year, payroll.month, 0, 23, 59, 59));
+    const attendances =
+      (await this.prisma.attendanceRecord.findMany({
+        where: {
+          date: { gte: startMonth, lte: endMonth },
+          approvalStatus: 'APPROVED',
+        },
+        select: {
+          employeeId: true,
+          overtimeHours: true,
+        },
+      })) ?? [];
+
+    const overtimeByEmployee = new Map<number, number>();
+    for (const att of attendances) {
+      const prev = overtimeByEmployee.get(att.employeeId) ?? 0;
+      overtimeByEmployee.set(att.employeeId, prev + Number(att.overtimeHours || 0));
+    }
+
+    const enrichedPayroll = {
+      ...payroll,
+      items: payroll.items.map((item) => ({
+        ...item,
+        overtimeHours: Math.round((overtimeByEmployee.get(item.employeeId) ?? 0) * 100) / 100,
+      })),
+    };
+
     if (actor) {
       await this.logAudit('PAYROLL', id, 'VIEW_PAYROLL', actor.sub, {
         code: payroll.code,
@@ -1823,7 +1852,7 @@ export class PersonnelService {
       });
     }
 
-    return payroll;
+    return enrichedPayroll;
   }
 
   async createPayroll(dto: CreatePayrollDto, actor: AuthenticatedPersonnelUser) {
@@ -1881,6 +1910,14 @@ export class PersonnelService {
         ).length;
         const totalPayableDays = workedUnits + paidLeaveUnits;
         const actualDays = attendances.length > 0 ? totalPayableDays : Math.min(26, Number(dto.standardWorkingDays || 26));
+        const standardDays = Math.max(1, Number(dto.standardWorkingDays || 26));
+        const hourlyRate = emp.baseSalary / (standardDays * 8);
+        const overtimePay = attendances.reduce((sum, a) => {
+          const otHours = Number(a.overtimeHours || 0);
+          if (otHours <= 0) return sum;
+          const dayType = new Date(a.date).getUTCDay() === 0 ? 'WEEKEND' : 'NORMAL';
+          return sum + calculateOvertimePay(hourlyRate, otHours, dayType);
+        }, 0);
 
         // Valid service incentives in period
         const incentives = await tx.serviceIncentive.findMany({
@@ -1898,6 +1935,7 @@ export class PersonnelService {
           actualDays,
           allowanceAmount: emp.fixedAllowance,
           serviceIncentiveAmount: incentiveTotal,
+          overtimePay,
           insuranceDeduction: Math.round(emp.baseSalary * 0.08), // Nhập số tiền bảo hiểm
         });
 
@@ -1916,7 +1954,7 @@ export class PersonnelService {
             allowanceAmount: emp.fixedAllowance,
             serviceIncentiveAmount: incentiveTotal,
             otherBonus: 0,
-            overtimePay: 0,
+            overtimePay,
             grossSalary: calc.grossSalary,
             insuranceDeduction: Math.round(emp.baseSalary * 0.08),
             advanceDeduction: 0,

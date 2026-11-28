@@ -157,6 +157,89 @@ export class AiAssistantService implements OnModuleInit {
     });
   }
 
+  private parseDateOnly(dateStr?: string): Date {
+    if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim())) {
+      return new Date(`${dateStr.trim()}T00:00:00.000Z`);
+    }
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  }
+
+  private parseTimeToMinutes(timeStr: string): number | null {
+    const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!match) return null;
+    const h = Number(match[1]);
+    const m = Number(match[2]);
+    if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return h * 60 + m;
+  }
+
+  private isSlotWithinShifts(
+    slotRange: string,
+    shifts: Array<{ startTime: string; endTime: string }>,
+  ): boolean {
+    if (!shifts.length) return false;
+    const parts = slotRange.split('-').map((p) => p.trim());
+    if (parts.length !== 2) return false;
+    const slotStart = this.parseTimeToMinutes(parts[0]);
+    const slotEnd = this.parseTimeToMinutes(parts[1]);
+    if (slotStart === null || slotEnd === null || slotEnd <= slotStart) return false;
+
+    return shifts.some((shift) => {
+      const sStart = this.parseTimeToMinutes(shift.startTime);
+      const sEnd = this.parseTimeToMinutes(shift.endTime);
+      if (sStart === null || sEnd === null) return false;
+      if (sEnd > sStart) {
+        return slotStart >= sStart && slotEnd <= sEnd;
+      }
+      // Overnight shift (e.g. 21:00 - 08:00)
+      return slotStart >= sStart || slotEnd <= sEnd;
+    });
+  }
+
+  async getPublicDoctors(date?: string) {
+    const targetDate = this.parseDateOnly(date);
+    const doctors = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        role: { code: 'DOCTOR' },
+        employee: { status: 'ACTIVE' },
+      },
+      include: { employee: true },
+      orderBy: { fullName: 'asc' },
+    });
+
+    const employeeIds = doctors
+      .map((d) => d.employee?.id)
+      .filter((id): id is number => typeof id === 'number');
+
+    const assignments = employeeIds.length
+      ? await this.prisma.shiftAssignment.findMany({
+          where: {
+            employeeId: { in: employeeIds },
+            date: targetDate,
+          },
+          include: { shift: true },
+        })
+      : [];
+
+    return doctors.map((doc) => {
+      const docShifts = assignments
+        .filter((a) => a.employeeId === doc.employee?.id)
+        .map((a) => ({
+          shiftName: a.shift.name,
+          startTime: a.shift.startTime,
+          endTime: a.shift.endTime,
+        }));
+      return {
+        id: doc.id,
+        fullName: doc.fullName,
+        title: doc.employee?.title ?? 'Bác sĩ',
+        workingHours: docShifts,
+      };
+    });
+  }
+
   async getMasterServices() {
     return this.prisma.dentalService.findMany({
       where: { isActive: true },
@@ -435,6 +518,33 @@ ${clinicalKnowledgeText}
       throw new BadRequestException('Vui lòng điền đầy đủ họ tên, số điện thoại và triệu chứng / nhu cầu khám.');
     }
 
+    if (dto.doctorId) {
+      const doctor = await this.prisma.user.findFirst({
+        where: { id: dto.doctorId, isActive: true, role: { code: 'DOCTOR' } },
+        include: { employee: true },
+      });
+      if (!doctor || !doctor.employee || doctor.employee.status !== 'ACTIVE') {
+        throw new BadRequestException('Bác sĩ được chọn không tồn tại hoặc không hoạt động.');
+      }
+
+      const targetDate = this.parseDateOnly(dto.appointmentDate);
+      const assignments = await this.prisma.shiftAssignment.findMany({
+        where: { employeeId: doctor.employee.id, date: targetDate },
+        include: { shift: true },
+      });
+      const shifts = assignments.map((a) => ({
+        startTime: a.shift.startTime,
+        endTime: a.shift.endTime,
+      }));
+
+      if (shifts.length === 0) {
+        throw new BadRequestException('Ngoài giờ làm việc');
+      }
+      if (dto.appointmentTime && !this.isSlotWithinShifts(dto.appointmentTime, shifts)) {
+        throw new BadRequestException('Ngoài giờ làm việc');
+      }
+    }
+
     // 1. Tìm hoặc tạo bệnh nhân
     let patient = await this.prisma.patient.findUnique({
       where: { phone },
@@ -489,6 +599,7 @@ ${clinicalKnowledgeText}
       data: {
         code: intakeCode,
         patientId: patient.id,
+        doctorId: dto.doctorId ?? null,
         symptoms: `${symptoms}${dto.serviceName ? ` [Dịch vụ dự kiến: ${dto.serviceName}]` : ''}`,
         priority,
         priorityReason,

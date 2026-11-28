@@ -59,12 +59,12 @@ export function SuppliesStep() {
     return (
       <div>
         <PageTitle
-          eyebrow="Bước 2 / Phân hệ Bác sĩ"
+          eyebrow=""
           title="Vật tư y tế tiêu hao (VTYT)"
           description="Vui lòng gọi hoặc chọn một bệnh nhân từ danh sách chờ trước khi thực hiện bước này."
         />
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-          Chưa có ca khám nào đang mở. Vui lòng quay lại Bước 1 để gọi bệnh nhân.
+          Chưa có ca khám nào đang mở. Vui lòng quay lại Hàng đợi để gọi bệnh nhân.
         </div>
       </div>
     )
@@ -183,26 +183,17 @@ export function SuppliesStep() {
   return (
     <div>
       <PageTitle
-        eyebrow="Bước 2 / Phân hệ Bác sĩ"
+        eyebrow=""
         title="Vật tư y tế tiêu hao (VTYT)"
         description="Ghi nhận số lượng vật tư tiêu hao thực tế sử dụng cho ca điều trị. Dữ liệu chỉ dùng để quản lý tồn kho và giá vốn nội bộ, không hiển thị giá cho bệnh nhân."
         action={
           <div className="flex items-center gap-3">
             <button
               type="button"
-              disabled={isLocked || saving}
-              onClick={handleSaveSupplies}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#dedaff] bg-[#f0efff] px-4 py-2.5 text-xs font-semibold text-[#5546e8] shadow-sm transition hover:bg-[#e4e1ff] disabled:opacity-50"
-            >
-              <Save className="size-4" />
-              {saving ? 'Đang lưu...' : 'Lưu danh sách VTYT'}
-            </button>
-            <button
-              type="button"
               onClick={() => dispatch({ type: 'SET_STEP', step: 3 })}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#5546e8] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#483ad3]"
             >
-              <span>Tiếp sang Tóm tắt kết quả (Bước 3)</span>
+              <span>Tiếp sang Tóm tắt kết quả</span>
               <ArrowRight className="size-3.5" />
             </button>
           </div>

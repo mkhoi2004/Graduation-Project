@@ -12,6 +12,21 @@ describe('CustomerBookingPage (Cổng bệnh nhân & AI Assistant)', () => {
       { id: 2, code: 'DV02', name: 'Điều trị tủy', category: 'Điều trị', price: 1200000, unit: 'Răng' },
     ]);
 
+    vi.spyOn(portalApi, 'fetchPublicDoctors').mockResolvedValue([
+      {
+        id: 6,
+        fullName: 'BS. CKI. Nguyễn Hoàng Minh',
+        title: 'Bác sĩ CKI',
+        workingHours: [{ shiftName: 'Ca hành chính (08:00 - 18:00)', startTime: '08:00', endTime: '18:00' }],
+      },
+      {
+        id: 7,
+        fullName: 'BS. ThS. Trần Ngọc Lan',
+        title: 'Bác sĩ ThS',
+        workingHours: [],
+      },
+    ]);
+
     vi.spyOn(portalApi, 'sendAiChatApi').mockResolvedValue({
       role: 'assistant',
       content: 'Trám răng Composite tại DentalKhoi có giá là 300.000 VNĐ/răng.',
@@ -97,5 +112,29 @@ describe('CustomerBookingPage (Cổng bệnh nhân & AI Assistant)', () => {
 
     expect(await screen.findByText(/Đặt Lịch Khám Thành Công!/i)).toBeInTheDocument();
     expect(screen.getByText('TNK20261311/0001')).toBeInTheDocument();
+  });
+
+  it('thông báo "Ngoài giờ làm việc" và chặn đặt lịch khi chọn khung giờ ngoài lịch làm việc của bác sĩ', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CustomerBookingPage />
+      </MemoryRouter>,
+    );
+
+    const doctorSelect = await screen.findByLabelText(/Chọn bác sĩ khám/i);
+    await user.selectOptions(doctorSelect, '6');
+
+    const timeSelect = screen.getByDisplayValue(/Ca sáng: 09:00 - 10:00/i);
+    await user.selectOptions(timeSelect, '17:30 - 19:30');
+
+    expect(await screen.findByText(/Ngoài giờ làm việc/i)).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/Ví dụ: Nguyễn Văn A/i), 'Lê Hoàng Nam');
+    await user.type(screen.getByPlaceholderText(/0375xxxxxx/i), '0988776655');
+    await user.type(screen.getByPlaceholderText(/Ví dụ: Răng hàm dưới bên trái bị đau buốt/i), 'Đau răng');
+
+    await user.click(screen.getByRole('button', { name: /Xác nhận Đặt Lịch Khám Trực Tuyến/i }));
+    expect(portalApi.submitPublicBookingApi).not.toHaveBeenCalled();
   });
 });

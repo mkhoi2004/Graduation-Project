@@ -64,12 +64,21 @@ export interface Intake {
   payment?: IntakePayment
 }
 
+export interface ServiceSupplyNormItem {
+  supplyCode: string
+  supplyName: string
+  group: string
+  baseUnit: string
+  defaultQuantity: number
+}
+
 export interface DentalService {
   id: string
   category: string
   name: string
   price: number
   unit: string
+  supplyNorms?: ServiceSupplyNormItem[]
 }
 
 export const dentalServices: DentalService[] = [
@@ -266,7 +275,7 @@ export function calculateIntakeTotal(selections: ServiceSelection[]): number {
 }
 
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} VNĐ`
 }
 
 export function currentIsoTimestamp(): string {

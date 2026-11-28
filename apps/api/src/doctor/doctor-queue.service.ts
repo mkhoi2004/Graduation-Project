@@ -207,6 +207,63 @@ export class DoctorQueueService {
           startedAt: now,
         },
       });
+
+      // Tự động gán định mức VTTH theo các dịch vụ đã chọn ở Tiếp nhận
+      if (typeof tx.intakeService?.findMany === 'function') {
+        const intakeServices = await tx.intakeService.findMany({
+          where: { intakeId: ticket.intake.id },
+          include: {
+            service: {
+              include: {
+                supplyNorms: {
+                  include: { supply: true },
+                },
+              },
+            },
+          },
+          orderBy: { id: 'asc' },
+        });
+        const normBySupplyId = new Map<
+          number,
+          { supply: { id: number; costPrice: number; inStock: number; isActive: boolean }; intakeServiceId: number; quantity: number }
+        >();
+        for (const intakeSvc of intakeServices) {
+          for (const norm of intakeSvc.service.supplyNorms ?? []) {
+            if (!norm.supply?.isActive) continue;
+            const addQty = Math.max(1, norm.defaultQuantity * intakeSvc.quantity);
+            const prev = normBySupplyId.get(norm.supplyId);
+            if (prev) {
+              prev.quantity += addQty;
+            } else {
+              normBySupplyId.set(norm.supplyId, {
+                supply: norm.supply,
+                intakeServiceId: intakeSvc.id,
+                quantity: addQty,
+              });
+            }
+          }
+        }
+        for (const item of normBySupplyId.values()) {
+          if (item.supply.inStock < item.quantity) continue;
+          await tx.examinationSupply.create({
+            data: {
+              examinationId: examination.id,
+              supplyId: item.supply.id,
+              intakeServiceId: item.intakeServiceId,
+              quantityInBaseUnit: item.quantity,
+              costPriceSnapshot: item.supply.costPrice,
+            },
+          });
+          await tx.supplyReservation.create({
+            data: {
+              examinationId: examination.id,
+              supplyId: item.supply.id,
+              quantity: item.quantity,
+              status: 'RESERVED',
+            },
+          });
+        }
+      }
       await tx.intake.update({ where: { id: ticket.intake.id }, data: { status: 'IN_PROGRESS' } });
       await tx.queueCallHistory.create({
         data: { ticketId: ticket.id, action: historyAction, actorId, occurredAt: now },
