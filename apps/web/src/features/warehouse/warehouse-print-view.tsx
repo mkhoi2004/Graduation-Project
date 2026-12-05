@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, FileSpreadsheet, HeartPulse, Printer, X } from 'lucide-react'
 import { getSession } from '@/lib/auth-session'
@@ -35,24 +35,12 @@ export function WarehousePrintView({
   const isReceipt = document.type === 'IN'
   const isCopy = document.isCopy || document.printCount > 1
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose?.()
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
-        e.preventDefault()
-        handlePrint()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
-
   const [isSaving, setIsSaving] = useState(false)
   const [saveStatus, setSaveStatus] = useState<string | null>(null)
   const [saveError, setSaveError] = useState(false)
   const [savedUrl, setSavedUrl] = useState<string | null>(null)
 
-  const handlePrint = async () => {
+  const handlePrint = useCallback(async () => {
     if (isSaving) return
     const el = window.document.getElementById('warehouse-print-content')
     if (el) {
@@ -80,7 +68,19 @@ export function WarehousePrintView({
       }
     }
     triggerPrint()
-  }
+  }, [document.code, isSaving])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose?.()
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
+        e.preventDefault()
+        void handlePrint()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose, handlePrint])
 
   return typeof window !== 'undefined'
     ? createPortal(

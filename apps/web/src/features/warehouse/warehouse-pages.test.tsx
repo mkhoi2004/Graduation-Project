@@ -381,11 +381,11 @@ describe('Warehouse Feature Pages (Tab 1, Tab 2, Tab 3 & Print View)', () => {
     })
 
     // Switch to DELETED tab
-    const deletedTab = screen.getByRole('button', { name: /đã xuất hủy \(bảng deleted\)/i })
+    const deletedTab = screen.getByRole('button', { name: /phần 3: đã xuất hủy/i })
     await user.click(deletedTab)
     await waitFor(() => {
       expect(screen.getByText('L2025-OLD')).toBeInTheDocument()
-      expect(screen.getByText(/bản sao lưu deleted/i)).toBeInTheDocument()
+      expect(screen.getByText(/danh sách sản phẩm hư hỏng \/ hết hạn/i)).toBeInTheDocument()
     })
   })
 

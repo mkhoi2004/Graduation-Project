@@ -82,12 +82,21 @@ describe('Dental ERP login', () => {
     window.localStorage.setItem('dental-erp.session', JSON.stringify(session))
     window.history.pushState({}, '', '/accounting')
     const originalFetch = globalThis.fetch
-    globalThis.fetch = async () => new Response(JSON.stringify({
-      cash: { summary: { moneyIn: 1000000, moneyOut: 200000, netCash: 800000, documentCount: 2 }, byCategory: {}, byMethod: {}, enteredTaxTotal: 0 },
-      performance: { revenue: 750000, supplyCost: 150000, grossProfit: 600000 },
-      debt: { receivable: 120000, payable: 300000, aging: { '0-30': 420000, '31-60': 0, '61-90': 0, '>90': 0 } },
-      filterApplicability: {},
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    globalThis.fetch = async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/accounting/performance-details') || url.includes('/accounting/performance')) {
+        return new Response(JSON.stringify({ byService: [], byDoctor: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      return new Response(JSON.stringify({
+        cash: { summary: { moneyIn: 1000000, moneyOut: 200000, netCash: 800000, documentCount: 2 }, byCategory: {}, byMethod: {}, enteredTaxTotal: 0 },
+        performance: { revenue: 750000, supplyCost: 150000, grossProfit: 600000 },
+        debt: { receivable: 120000, payable: 300000, aging: { '0-30': 420000, '31-60': 0, '61-90': 0, '>90': 0 } },
+        filterApplicability: {},
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
 
     try {
       render(<App />)
