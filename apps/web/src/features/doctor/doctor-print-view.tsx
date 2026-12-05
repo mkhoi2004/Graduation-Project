@@ -48,6 +48,13 @@ export function DoctorPrintView({
       treatmentOrientation: string
       nextAppointmentDate?: string
     }
+    supplies?: {
+      id?: number
+      supplyName: string
+      quantityInBaseUnit: number
+      baseUnit: string
+      group?: string
+    }[]
   }
   onClose?: () => void
   onExportExcel?: () => void
@@ -346,6 +353,32 @@ export function DoctorPrintView({
                 <span className="text-[10px] font-normal text-slate-400 italic">
                   (Vui lòng mang theo phiếu này khi đến tái khám)
                 </span>
+              </div>
+            )}
+
+            {examination.supplies?.some((s) => s.group === 'THUOC_DON') && (
+              <div className="pt-2 border-t border-slate-200">
+                <span className="font-bold text-slate-900">3. Đơn thuốc / Sản phẩm chăm sóc cấp mang về:</span>
+                <table className="mt-1.5 w-full border-collapse text-[11px]">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700 border border-slate-200">
+                      <th className="py-1 px-2 text-left font-bold">Tên thuốc / Sản phẩm</th>
+                      <th className="py-1 px-2 text-center font-bold w-16">Số lượng</th>
+                      <th className="py-1 px-2 text-center font-bold w-16">Đơn vị</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {examination.supplies
+                      ?.filter((s) => s.group === 'THUOC_DON')
+                      .map((med, idx) => (
+                        <tr key={med.id || idx} className="border border-slate-200">
+                          <td className="py-1 px-2 text-slate-800">{med.supplyName}</td>
+                          <td className="py-1 px-2 text-center font-semibold text-slate-900">{med.quantityInBaseUnit}</td>
+                          <td className="py-1 px-2 text-center text-slate-700">{med.baseUnit}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

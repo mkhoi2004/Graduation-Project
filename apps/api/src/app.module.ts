@@ -20,7 +20,7 @@ import { AiAssistantModule } from './ai-assistant/ai-assistant.module.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['../../.env', '.env.momo', '.env'],
+      envFilePath: ['../../.env', '.env'],
       validate: validateEnvironment,
     }),
     DatabaseModule,

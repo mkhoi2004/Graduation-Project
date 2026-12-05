@@ -53,14 +53,42 @@ export function PaymentPage() {
     }
   }, [dispatch, intakes, navigate, params])
 
+  const isPendingMomo = intake?.payment?.status === 'PENDING' && intake.payment.method === 'MOMO'
+  const isPendingVnpay = intake?.payment?.status === 'PENDING' && intake.payment.method === 'VNPAY'
+
+  async function reopenPendingPayment(targetMethod: 'MOMO' | 'VNPAY') {
+    if (!intake || intake.status !== 'READY') return
+    setNotice('')
+    if (intake.payment?.method === targetMethod && intake.payment?.payUrl) {
+      if (targetMethod === 'MOMO') redirectToMomo(intake.payment.payUrl)
+      else redirectToVnpay(intake.payment.payUrl)
+      return
+    }
+    setIsSubmitting(true)
+    try {
+      if (targetMethod === 'MOMO') {
+        const checkout = await createMomoPayment({ intakeCode: intake.id, amount: total })
+        dispatch({ type: 'UPDATE_INTAKE', intake: { ...intake, payment: { method: 'MOMO', status: 'PENDING', orderId: checkout.orderId, payUrl: checkout.payUrl } } })
+        redirectToMomo(checkout.payUrl)
+      } else {
+        const checkout = await createVnpayPayment({ intakeCode: intake.id, amount: total })
+        dispatch({ type: 'UPDATE_INTAKE', intake: { ...intake, payment: { method: 'VNPAY', status: 'PENDING', orderId: checkout.orderId, payUrl: checkout.payUrl } } })
+        redirectToVnpay(checkout.payUrl)
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : `Không thể mở lại giao dịch ${targetMethod}.`)
+      setIsSubmitting(false)
+    }
+  }
+
   async function confirmPayment() {
     if (!intake || intake.status !== 'READY') return
     if (method === 'MOMO' && intake.payment?.status === 'PENDING') {
-      setNotice('Phiếu đang có giao dịch MoMo chờ xác nhận. Bạn có thể chọn Tiền mặt để thu tiền ngay tại quầy.')
+      await reopenPendingPayment('MOMO')
       return
     }
     if (method === 'VNPAY' && intake.payment?.status === 'PENDING') {
-      setNotice('Phiếu đang có giao dịch VNPAY chờ xác nhận. Bạn có thể chọn Tiền mặt để thu tiền ngay tại quầy.')
+      await reopenPendingPayment('VNPAY')
       return
     }
     setNotice('')
@@ -87,7 +115,7 @@ export function PaymentPage() {
       setIsSubmitting(true)
       try {
         const checkout = await createVnpayPayment({ intakeCode: intake.id, amount: total })
-        dispatch({ type: 'UPDATE_INTAKE', intake: { ...intake, payment: { method: 'VNPAY', status: 'PENDING', orderId: checkout.orderId } } })
+        dispatch({ type: 'UPDATE_INTAKE', intake: { ...intake, payment: { method: 'VNPAY', status: 'PENDING', orderId: checkout.orderId, payUrl: checkout.payUrl } } })
         redirectToVnpay(checkout.payUrl)
       } catch (error) {
         setNotice(error instanceof Error ? error.message : 'Không thể tạo giao dịch VNPAY.')
@@ -99,7 +127,7 @@ export function PaymentPage() {
     setIsSubmitting(true)
     try {
       const checkout = await createMomoPayment({ intakeCode: intake.id, amount: total })
-      dispatch({ type: 'UPDATE_INTAKE', intake: { ...intake, payment: { method: 'MOMO', status: 'PENDING', orderId: checkout.orderId } } })
+      dispatch({ type: 'UPDATE_INTAKE', intake: { ...intake, payment: { method: 'MOMO', status: 'PENDING', orderId: checkout.orderId, payUrl: checkout.payUrl } } })
       redirectToMomo(checkout.payUrl)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Không thể tạo giao dịch MoMo.')
@@ -112,6 +140,22 @@ export function PaymentPage() {
   return <>
     <PageTitle eyebrow="" title="Thanh toán" description="Xác nhận thu tiền mặt hoặc thanh toán an toàn qua VNPAY / MoMo trước khi lập phiếu tiếp nhận." />
     {errorMessage ? <p role="status" className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</p> : null}
+    {(isPendingMomo || isPendingVnpay) ? (
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <span>
+          Phiếu đang có giao dịch {isPendingMomo ? 'MoMo' : 'VNPAY'} chờ xác nhận. Nếu bạn đã tắt cửa sổ thanh toán, có thể mở lại hoặc chọn Tiền mặt để thu ngay tại quầy.
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => reopenPendingPayment(isPendingMomo ? 'MOMO' : 'VNPAY')}
+          className="h-9 rounded-xl border-amber-300 bg-white px-3.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+        >
+          {isPendingMomo ? 'Mở lại màn hình thanh toán MoMo' : 'Mở lại màn hình thanh toán VNPAY'}
+        </Button>
+      </div>
+    ) : null}
     {!intake ? <EmptyState icon={<CreditCard className="size-6" />} title="Chưa có phiếu chờ thanh toán" description="Hãy hoàn thành bước Dịch vụ & điều phối trước." /> : <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <label className="block"><span className={labelClass}>Phiếu tiếp nhận</span><select className={inputClass} value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>{payableIntakes.map((item) => <option key={item.id} value={item.id}>{item.id} · {patients.find((person) => person.id === item.patientId)?.fullName}</option>)}</select></label>
@@ -122,7 +166,7 @@ export function PaymentPage() {
         </div>
         <div className="mt-6 rounded-2xl bg-slate-50 p-5"><p className="text-sm font-semibold">{patient?.fullName}</p><div className="mt-4 space-y-2">{intake.services.map((selection) => { const service = dentalServices.find((item) => item.id === selection.serviceId); return <div key={selection.serviceId} className="flex justify-between gap-4 text-sm"><span className="text-slate-500">{service?.name} × {selection.quantity}</span><span className="font-semibold">{formatCurrency((service?.price ?? 0) * selection.quantity)}</span></div> })}</div></div>
       </section>
-      <aside className="h-fit rounded-3xl bg-[#18182b] p-6 text-white shadow-xl"><p className="text-sm text-white/55">Tổng thanh toán</p><strong className="mt-2 block text-3xl">{formatCurrency(total)}</strong><div className="my-6 h-px bg-white/10" /><p className="flex items-center gap-2 text-sm text-white/65"><CheckCircle2 className="size-4 text-emerald-400" /> Chỉ chuyển bước khi thanh toán hoàn tất</p><Button type="button" disabled={isSubmitting || total <= 0} onClick={confirmPayment} className="mt-6 h-12 w-full rounded-xl bg-[#ff6f76] hover:bg-[#f85c65]">{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Đang xử lý...</> : method === 'CASH' ? 'Xác nhận thanh toán' : method === 'VNPAY' ? 'Thanh toán qua VNPAY' : 'Thanh toán qua MoMo'}</Button></aside>
+      <aside className="h-fit rounded-3xl bg-[#18182b] p-6 text-white shadow-xl"><p className="text-sm text-white/55">Tổng thanh toán</p><strong className="mt-2 block text-3xl">{formatCurrency(total)}</strong><div className="my-6 h-px bg-white/10" /><p className="flex items-center gap-2 text-sm text-white/65"><CheckCircle2 className="size-4 text-emerald-400" /> Chỉ chuyển bước khi thanh toán hoàn tất</p><Button type="button" disabled={isSubmitting || total <= 0} onClick={confirmPayment} className="mt-6 h-12 w-full rounded-xl bg-[#ff6f76] hover:bg-[#f85c65]">{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Đang xử lý...</> : method === 'CASH' ? 'Xác nhận thanh toán' : method === 'VNPAY' ? (isPendingVnpay ? 'Mở lại màn hình thanh toán VNPAY' : 'Thanh toán qua VNPAY') : (isPendingMomo ? 'Mở lại màn hình thanh toán MoMo' : 'Thanh toán qua MoMo')}</Button></aside>
     </div>}
   </>
 }

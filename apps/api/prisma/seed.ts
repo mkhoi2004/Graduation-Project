@@ -267,6 +267,87 @@ const medicalSupplies = [
     costPrice: 18_000,
     inStock: 120,
   },
+  // Nhóm 3: Đơn thuốc mang về (THUOC_DON - Cấp phát theo chỉ định bác sĩ)
+  {
+    code: 'med-paracetamol',
+    name: 'Paracetamol 500mg (Giảm đau, hạ sốt)',
+    group: 'THUOC_DON',
+    baseUnit: 'Viên',
+    conversionUnit: 'Hộp',
+    conversionRate: 100,
+    costPrice: 1_500,
+    inStock: 1000,
+  },
+  {
+    code: 'med-ibuprofen',
+    name: 'Ibuprofen 400mg (Giảm đau, kháng viêm)',
+    group: 'THUOC_DON',
+    baseUnit: 'Viên',
+    conversionUnit: 'Hộp',
+    conversionRate: 100,
+    costPrice: 2_500,
+    inStock: 800,
+  },
+  {
+    code: 'med-augmentin',
+    name: 'Augmentin 625mg (Kháng sinh Amoxicillin + Clavulanic)',
+    group: 'THUOC_DON',
+    baseUnit: 'Viên',
+    conversionUnit: 'Hộp',
+    conversionRate: 14,
+    costPrice: 18_000,
+    inStock: 280,
+  },
+  {
+    code: 'med-alphachoay',
+    name: 'Alpha Choay 4.2mg (Kháng viêm, giảm phù nề)',
+    group: 'THUOC_DON',
+    baseUnit: 'Viên',
+    conversionUnit: 'Hộp',
+    conversionRate: 20,
+    costPrice: 3_000,
+    inStock: 600,
+  },
+  {
+    code: 'med-omeprazol',
+    name: 'Omeprazol 20mg (Bảo vệ dạ dày)',
+    group: 'THUOC_DON',
+    baseUnit: 'Viên',
+    conversionUnit: 'Hộp',
+    conversionRate: 30,
+    costPrice: 2_000,
+    inStock: 450,
+  },
+  {
+    code: 'med-chlorhexidine',
+    name: 'Nước súc miệng Chlorhexidine 0.12% (250ml)',
+    group: 'THUOC_DON',
+    baseUnit: 'Chai',
+    conversionUnit: null,
+    conversionRate: null,
+    costPrice: 65_000,
+    inStock: 100,
+  },
+  {
+    code: 'med-sensodyne',
+    name: 'Gel / Kem chống ê buốt Sensodyne Repair',
+    group: 'THUOC_DON',
+    baseUnit: 'Tuýp',
+    conversionUnit: null,
+    conversionRate: null,
+    costPrice: 75_000,
+    inStock: 80,
+  },
+  {
+    code: 'med-kamistad',
+    name: 'Gel bôi nướu / nhiệt miệng Kamistad N',
+    group: 'THUOC_DON',
+    baseUnit: 'Tuýp',
+    conversionUnit: null,
+    conversionRate: null,
+    costPrice: 55_000,
+    inStock: 90,
+  },
 ];
 
 const demoPatients = [
@@ -447,27 +528,32 @@ async function main() {
   for (const supply of seededSupplies) {
     const existingBatch = await prisma.inventoryBatch.findFirst({ where: { supplyId: supply.id } });
     if (!existingBatch) {
-      const expiryDate = supply.code === 'composite-3m' ? new Date(Date.now() + 45 * 86_400_000) : supply.code === 'anesthetic-septanest' ? new Date(Date.now() + 365 * 86_400_000) : null;
+      const expiryDate =
+        supply.code === 'composite-3m'
+          ? new Date(Date.now() + 45 * 86_400_000)
+          : supply.code === 'anesthetic-septanest' || supply.group === 'THUOC_DON'
+            ? new Date(Date.now() + 365 * 86_400_000)
+            : null;
       await prisma.inventoryBatch.create({ data: { supplyId: supply.id, batchNo: `LOT-${supply.code.toUpperCase()}`, expiryDate, quantity: supply.inStock, unitCost: supply.costPrice, originalReceiptCode: 'SEED-OPENING', receivedAt: new Date('2026-09-01') } });
     }
   }
 
-  // 4.1 Định mức VTTH theo từng dịch vụ nha khoa
+  // 4.1 Định mức VTTH & Đơn thuốc mang về theo từng dịch vụ nha khoa
   const serviceSupplyNormMap: Record<string, string[]> = {
-    cleaning: ['gloves-vglove'],
-    filling: ['gloves-vglove', 'composite-3m', 'needle-shinject', 'anesthetic-septanest'],
-    'root-front': ['gloves-vglove', 'gutta-meta', 'composite-3m', 'needle-shinject', 'anesthetic-septanest'],
-    'root-molar': ['gloves-vglove', 'gutta-meta', 'composite-3m', 'needle-shinject', 'anesthetic-septanest'],
-    'extract-normal': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest'],
-    'extract-wisdom': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest'],
-    'whitening-clinic': ['gloves-vglove'],
-    'whitening-home': ['gloves-vglove'],
-    'crown-metal': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx'],
-    'crown-ceramic': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx'],
-    'crown-premium': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx'],
-    'braces-metal': ['gloves-vglove'],
-    'braces-ceramic': ['gloves-vglove'],
-    aligner: ['gloves-vglove'],
+    cleaning: ['gloves-vglove', 'med-chlorhexidine', 'med-sensodyne'],
+    filling: ['gloves-vglove', 'composite-3m', 'needle-shinject', 'anesthetic-septanest', 'med-paracetamol', 'med-sensodyne'],
+    'root-front': ['gloves-vglove', 'gutta-meta', 'composite-3m', 'needle-shinject', 'anesthetic-septanest', 'med-ibuprofen', 'med-alphachoay', 'med-augmentin'],
+    'root-molar': ['gloves-vglove', 'gutta-meta', 'composite-3m', 'needle-shinject', 'anesthetic-septanest', 'med-ibuprofen', 'med-alphachoay', 'med-augmentin'],
+    'extract-normal': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'med-paracetamol', 'med-alphachoay'],
+    'extract-wisdom': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'med-augmentin', 'med-ibuprofen', 'med-alphachoay', 'med-omeprazol', 'med-chlorhexidine'],
+    'whitening-clinic': ['gloves-vglove', 'med-sensodyne', 'med-paracetamol'],
+    'whitening-home': ['gloves-vglove', 'med-sensodyne', 'med-paracetamol'],
+    'crown-metal': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx', 'med-paracetamol', 'med-chlorhexidine'],
+    'crown-ceramic': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx', 'med-paracetamol', 'med-chlorhexidine'],
+    'crown-premium': ['gloves-vglove', 'needle-shinject', 'anesthetic-septanest', 'cement-relyx', 'med-paracetamol', 'med-chlorhexidine'],
+    'braces-metal': ['gloves-vglove', 'med-kamistad', 'med-paracetamol'],
+    'braces-ceramic': ['gloves-vglove', 'med-kamistad', 'med-paracetamol'],
+    aligner: ['gloves-vglove', 'med-paracetamol'],
   };
   const allServicesForNorm = await prisma.dentalService.findMany();
   const serviceByCode = new Map(allServicesForNorm.map((s) => [s.code, s]));

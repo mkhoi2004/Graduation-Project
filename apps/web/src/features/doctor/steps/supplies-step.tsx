@@ -6,6 +6,7 @@ import {
   Package,
   Plus,
   Save,
+  Pill,
   Syringe,
   Trash2,
 } from 'lucide-react'
@@ -27,7 +28,7 @@ export function SuppliesStep() {
   const { currentExam, suppliesCatalog, dispatch, refreshSupplies } = useDoctor()
 
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([])
-  const [activeGroup, setActiveGroup] = useState<'THUONG' | 'VO_CAM'>('THUONG')
+  const [activeGroup, setActiveGroup] = useState<'THUONG' | 'VO_CAM' | 'THUOC_DON'>('THUONG')
   const [selectedSupplyCode, setSelectedSupplyCode] = useState<string>('')
   const [useConversionUnit, setUseConversionUnit] = useState<boolean>(false)
   const [inputQuantity, setInputQuantity] = useState<number>(1)
@@ -256,6 +257,21 @@ export function SuppliesStep() {
               >
                 <Syringe className="size-3.5" />
                 VTYT vô cảm / Gây tê (5 loại mẫu)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveGroup('THUOC_DON')
+                  setSelectedSupplyCode('')
+                }}
+                className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  activeGroup === 'THUOC_DON'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Pill className="size-3.5" />
+                Đơn thuốc mang về
               </button>
             </div>
 

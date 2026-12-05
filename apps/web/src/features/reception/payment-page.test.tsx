@@ -92,4 +92,30 @@ describe('PaymentPage', () => {
     expect(screen.queryByRole('button', { name: /xác nhận thanh toán/i })).not.toBeInTheDocument()
     expect(screen.getByText(/chưa có phiếu chờ thanh toán/i)).toBeInTheDocument()
   })
+
+  it('reopens pending MoMo payment screen when user clicks reopen button', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(
+      'dental-erp.reception-workspace',
+      JSON.stringify({
+        ...workspace,
+        intakes: [
+          {
+            ...workspace.intakes[0],
+            payment: {
+              method: 'MOMO',
+              status: 'PENDING',
+              orderId: 'DENTAL-1',
+              payUrl: 'https://test-payment.momo.vn/pay',
+            },
+          },
+        ],
+      }),
+    )
+    render(<MemoryRouter initialEntries={['/reception/payment?intake=TNK1']}><ReceptionProvider><PaymentPage /></ReceptionProvider></MemoryRouter>)
+    const reopenBtn = screen.getByRole('button', { name: /mở lại màn hình thanh toán momo/i })
+    await user.click(reopenBtn)
+    expect(redirectToMomo).toHaveBeenCalledWith('https://test-payment.momo.vn/pay')
+    expect(createMomoPayment).not.toHaveBeenCalled()
+  })
 })

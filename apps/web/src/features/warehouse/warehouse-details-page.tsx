@@ -306,6 +306,7 @@ export function WarehouseDetailsPage() {
             <option value="">Tất cả phân nhóm</option>
             <option value="THUONG">VTYT thường</option>
             <option value="VO_CAM">VTYT vô cảm</option>
+            <option value="THUOC_DON">Đơn thuốc mang về</option>
             <option value="VAN_PHONG">Văn phòng phẩm</option>
           </select>
 
@@ -453,10 +454,18 @@ export function WarehouseDetailsPage() {
                             ? 'bg-blue-50 text-blue-700'
                             : item.group === 'VO_CAM'
                             ? 'bg-purple-50 text-purple-700'
+                            : item.group === 'THUOC_DON'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-amber-50 text-amber-700'
                         }`}
                       >
-                        {item.group === 'THUONG' ? 'VTYT thường' : item.group === 'VO_CAM' ? 'Thuốc vô cảm' : 'Văn phòng phẩm'}
+                        {item.group === 'THUONG'
+                          ? 'VTYT thường'
+                          : item.group === 'VO_CAM'
+                          ? 'Thuốc vô cảm'
+                          : item.group === 'THUOC_DON'
+                          ? 'Đơn thuốc mang về'
+                          : 'Văn phòng phẩm'}
                       </span>
                     </td>
                     <td className="p-4 text-center font-medium text-slate-700">{item.baseUnit}</td>

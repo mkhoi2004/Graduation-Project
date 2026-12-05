@@ -105,10 +105,11 @@ export class WarehouseService {
     const groupNames: Record<string, string> = {
       THUONG: 'Vật tư y tế thường',
       VO_CAM: 'Thuốc & vật tư vô cảm',
+      THUOC_DON: 'Đơn thuốc mang về',
       VAN_PHONG: 'Văn phòng phẩm',
     };
 
-    const groups = (['THUONG', 'VO_CAM', 'VAN_PHONG'] as const).map((groupKey) => {
+    const groups = (['THUONG', 'VO_CAM', 'THUOC_DON', 'VAN_PHONG'] as const).map((groupKey) => {
       const groupRows = rows.filter((r) => r.group === groupKey);
       return {
         group: groupKey,

@@ -161,7 +161,13 @@ export function WarehouseOverviewPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 group-hover:bg-[#5546e8] group-hover:text-white">
-                    {g.group === 'THUONG' ? 'VTYT thường' : g.group === 'VO_CAM' ? 'Thuốc vô cảm' : 'Văn phòng phẩm'}
+                    {g.group === 'THUONG'
+                      ? 'VTYT thường'
+                      : g.group === 'VO_CAM'
+                        ? 'Thuốc vô cảm'
+                        : g.group === 'THUOC_DON'
+                          ? 'Đơn thuốc mang về'
+                          : 'Văn phòng phẩm'}
                   </span>
                   <ArrowRight className="size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-[#5546e8]" />
                 </div>

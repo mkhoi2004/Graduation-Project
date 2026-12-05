@@ -2188,6 +2188,7 @@ export function WarehouseTransactionsPage() {
                 >
                   <option value="THUONG">VTYT Thường</option>
                   <option value="VO_CAM">VTYT Vô Cảm</option>
+                  <option value="THUOC_DON">Đơn thuốc mang về</option>
                   <option value="VAN_PHONG">Văn Phòng Phẩm</option>
                 </select>
               </div>

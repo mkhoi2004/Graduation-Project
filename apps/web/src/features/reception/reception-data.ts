@@ -36,6 +36,7 @@ export interface IntakePayment {
   method: 'CASH' | 'MOMO' | 'VNPAY'
   status: 'PENDING' | 'PAID' | 'FAILED'
   orderId?: string
+  payUrl?: string
   paidAt?: string
 }
 

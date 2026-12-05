@@ -156,7 +156,13 @@ export async function exportWarehouseItemsToExcel(items: WarehouseItem[]): Promi
   const rows = items.map((i) => [
     i.code,
     i.name,
-    i.group === 'THUONG' ? 'VTYT thường' : i.group === 'VO_CAM' ? 'VTYT vô cảm' : 'Văn phòng phẩm',
+    i.group === 'THUONG'
+      ? 'VTYT thường'
+      : i.group === 'VO_CAM'
+        ? 'VTYT vô cảm'
+        : i.group === 'THUOC_DON'
+          ? 'Đơn thuốc mang về'
+          : 'Văn phòng phẩm',
     i.baseUnit,
     i.conversionUnit || '—',
     i.conversionRate || 1,

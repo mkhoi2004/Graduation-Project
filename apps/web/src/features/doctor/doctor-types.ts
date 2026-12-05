@@ -59,7 +59,7 @@ export interface MarkAbsentResponse {
 export interface MedicalSupplyCatalogItem {
   id: string // supply code (e.g. 'needle-septoject')
   name: string
-  group: 'THUONG' | 'VO_CAM'
+  group: 'THUONG' | 'VO_CAM' | 'THUOC_DON'
   baseUnit: string
   conversionUnit?: string
   conversionRate?: number
@@ -78,7 +78,7 @@ export interface ExaminationSupplyDetail {
   intakeServiceId: number
   supplyCode: string
   supplyName: string
-  group: 'THUONG' | 'VO_CAM'
+  group: 'THUONG' | 'VO_CAM' | 'THUOC_DON'
   baseUnit: string
   conversionUnitUsed?: string
   quantityInBaseUnit: number

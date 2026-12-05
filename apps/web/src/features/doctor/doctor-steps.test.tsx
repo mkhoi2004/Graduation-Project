@@ -71,6 +71,13 @@ const mockSuppliesCatalog: MedicalSupplyCatalogItem[] = [
     conversionRate: 100,
     inStock: 500,
   },
+  {
+    id: 'med-paracetamol',
+    name: 'Paracetamol 500mg (Giảm đau, hạ sốt)',
+    group: 'THUOC_DON',
+    baseUnit: 'Viên',
+    inStock: 300,
+  },
 ]
 
 const mockExam: ExaminationDetail = {
@@ -223,6 +230,29 @@ describe('Doctor UI Workflow Steps', () => {
 
     expect(doctorApi.updateSuppliesApi).toHaveBeenCalledWith(101, [
       expect.objectContaining({ supplyCode: 'gloves-vglove', intakeServiceId: 11 }),
+    ])
+  })
+
+  it('switches to Đơn thuốc mang về tab and adds take-home medicine', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(doctorApi, 'fetchCurrentExamining').mockResolvedValue(mockExam)
+
+    render(
+      <MemoryRouter>
+        <DoctorLayout session={mockDoctorSession} />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: /vật tư y tế tiêu hao/i }))
+    await user.click(screen.getByRole('button', { name: /đơn thuốc mang về/i }))
+
+    expect(screen.getByText('Paracetamol 500mg (Giảm đau, hạ sốt)')).toBeInTheDocument()
+    await user.click(screen.getByText('Paracetamol 500mg (Giảm đau, hạ sốt)'))
+    await user.click(screen.getByRole('button', { name: /^thêm$/i }))
+    await user.click(screen.getByRole('button', { name: /lưu danh sách vtyt đã chọn/i }))
+
+    expect(doctorApi.updateSuppliesApi).toHaveBeenCalledWith(101, [
+      expect.objectContaining({ supplyCode: 'med-paracetamol', intakeServiceId: 11 }),
     ])
   })
 

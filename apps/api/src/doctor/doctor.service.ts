@@ -116,7 +116,7 @@ export class DoctorService {
    */
   async getSuppliesCatalog() {
     const supplies = await this.prisma.medicalSupply.findMany({
-      where: { isActive: true, group: { in: ['THUONG', 'VO_CAM'] } },
+      where: { isActive: true, group: { in: ['THUONG', 'VO_CAM', 'THUOC_DON'] } },
       include: {
         inventoryBatches: {
           where: { quantity: { gt: 0 } },
@@ -138,7 +138,7 @@ export class DoctorService {
       return {
         id: s.code,
         name: s.name,
-        group: s.group as 'THUONG' | 'VO_CAM',
+        group: s.group as 'THUONG' | 'VO_CAM' | 'THUOC_DON',
         baseUnit: s.baseUnit,
         conversionUnit: s.conversionUnit,
         conversionRate: s.conversionRate,
