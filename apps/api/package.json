@@ -20,11 +20,11 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "prisma:generate": "..\\..\\node_modules\\.bin\\prisma generate",
-    "prisma:migrate": "..\\..\\node_modules\\.bin\\prisma migrate dev",
-    "prisma:push": "..\\..\\node_modules\\.bin\\prisma db push",
-    "prisma:seed": "..\\..\\node_modules\\.bin\\prisma db seed",
-    "prisma:studio": "..\\..\\node_modules\\.bin\\prisma studio"
+    "prisma:generate": "node ../../node_modules/prisma/build/index.js generate",
+    "prisma:migrate": "node ../../node_modules/prisma/build/index.js migrate dev",
+    "prisma:push": "node ../../node_modules/prisma/build/index.js db push",
+    "prisma:seed": "node ../../node_modules/prisma/build/index.js db seed",
+    "prisma:studio": "node ../../node_modules/prisma/build/index.js studio"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
