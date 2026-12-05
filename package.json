@@ -20,7 +20,7 @@
     "db:push": "npm run prisma:push --workspace api",
     "db:seed": "npm run prisma:seed --workspace api",
     "db:studio": "npm run prisma:studio --workspace api",
-    "postinstall": "npm run db:generate"
+    "postinstall": "node -e \"if(process.env.VERCEL)process.exit(0);const fs=require('fs'),cp=require('child_process');if(fs.existsSync('node_modules/prisma/build/index.js'))cp.execSync('npm run db:generate',{stdio:'inherit'});\""
   },
   "devDependencies": {
     "concurrently": "^10.0.6"
