@@ -44,7 +44,7 @@ Write-Host ""
 
 # 4. Mo ngrok tunnel (neu dung domain tinh free da claim)
 if ($NgrokDomain) {
-  ngrok http --url=$NgrokDomain $ApiPort
+  ngrok http --domain=$NgrokDomain $ApiPort
 } else {
   ngrok http $ApiPort
 }

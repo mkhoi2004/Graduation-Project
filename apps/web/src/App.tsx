@@ -1,6 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/login-page'
-import { RolePlaceholder } from '@/features/auth/role-placeholder'
 import { NewIntakePage } from '@/features/reception/new-intake-page'
 import { PatientsPage } from '@/features/reception/patients-page'
 import { PaymentPage } from '@/features/reception/payment-page'
@@ -33,12 +32,17 @@ import { WorkingHoursPage } from '@/features/personnel/working-hours-page'
 import { PayrollPage } from '@/features/personnel/payroll-page'
 import { IncentivePage } from '@/features/personnel/incentive-page'
 import { CustomerBookingPage } from '@/features/customer-portal/customer-booking-page'
+import { AdminLayout } from '@/features/admin/admin-layout'
+import { AdminOverviewPage } from '@/features/admin/admin-overview-page'
+import { AdminApprovalsPage } from '@/features/admin/admin-approvals-page'
+import { AdminUsersPage } from '@/features/admin/admin-users-page'
+import { AdminSystemPage } from '@/features/admin/admin-system-page'
 
-function ProtectedRoleRoute({ role, title }: { role: string; title: string }) {
+function ProtectedAdminRoute() {
   const { session } = useAuth()
   return (
-    <ProtectedRoute allowedRoles={[role]}>
-      {session ? <RolePlaceholder title={title} session={session} /> : null}
+    <ProtectedRoute allowedRoles={['ADMIN']}>
+      {session ? <AdminLayout session={session} /> : null}
     </ProtectedRoute>
   )
 }
@@ -103,7 +107,12 @@ function AppRoutes() {
       <Route path="/booking" element={<CustomerBookingPage />} />
       <Route path="/customer" element={<CustomerBookingPage />} />
       <Route path="/dat-lich" element={<CustomerBookingPage />} />
-      <Route path="/admin" element={<ProtectedRoleRoute role="ADMIN" title="Quản trị viên" />} />
+      <Route path="/admin" element={<ProtectedAdminRoute />}>
+        <Route index element={<AdminOverviewPage />} />
+        <Route path="approvals" element={<AdminApprovalsPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="system" element={<AdminSystemPage />} />
+      </Route>
       <Route path="/reception" element={<ProtectedReceptionRoute />}>
         <Route index element={<ReceptionDashboard />} />
         <Route path="patients" element={<PatientsPage />} />

@@ -1,0 +1,4 @@
+cd C:\Users\ADMIN\Documents\GitHub\Graduation-Project
+powershell -ExecutionPolicy Bypass -File scripts/start-backend-ngrok.ps1
+
+C:\Users\ADMIN\AppData\Local\ngrok
