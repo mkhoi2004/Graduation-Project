@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Lock, RefreshCw, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Lock, RefreshCw, ShieldCheck, Unlock } from 'lucide-react'
 import {
   approveRefund,
   confirmReconciliation,
@@ -12,6 +12,7 @@ import { formatCurrency, formatDate } from '../accounting/accounting-format'
 import type { AccountingPeriodLock, CashReconciliation, RefundRequest } from '../accounting/accounting-types'
 import { personnelApi } from '../personnel/personnel-api'
 import type { Payroll, UserRoleAssignment } from '../personnel/personnel-types'
+import { fetchLockedExaminations, unlockExaminationByAdmin, type LockedExaminationItem } from './admin-api'
 
 export function AdminApprovalsPage() {
   const [refunds, setRefunds] = useState<RefundRequest[]>([])
@@ -19,6 +20,8 @@ export function AdminApprovalsPage() {
   const [payrolls, setPayrolls] = useState<Payroll[]>([])
   const [roleAssignments, setRoleAssignments] = useState<UserRoleAssignment[]>([])
   const [periodLocks, setPeriodLocks] = useState<AccountingPeriodLock[]>([])
+  const [lockedExams, setLockedExams] = useState<LockedExaminationItem[]>([])
+  const [unlockReasons, setUnlockReasons] = useState<Record<number, string>>({})
 
   const [lockYear, setLockYear] = useState(new Date().getFullYear())
   const [lockMonth, setLockMonth] = useState(new Date().getMonth() + 1)
@@ -30,18 +33,20 @@ export function AdminApprovalsPage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [rfs, recs, pays, roles, locks] = await Promise.allSettled([
+      const [rfs, recs, pays, roles, locks, lockedEx] = await Promise.allSettled([
         fetchRefunds(),
         fetchReconciliations(),
         personnelApi.getPayrolls(),
         personnelApi.getUserRoleAssignments(),
         fetchPeriodLocks(),
+        fetchLockedExaminations(),
       ])
-      if (rfs.status === 'fulfilled') setRefunds(rfs.value)
-      if (recs.status === 'fulfilled') setReconciliations(recs.value)
-      if (pays.status === 'fulfilled') setPayrolls(pays.value)
-      if (roles.status === 'fulfilled') setRoleAssignments(roles.value)
-      if (locks.status === 'fulfilled') setPeriodLocks(locks.value)
+      if (rfs.status === 'fulfilled' && Array.isArray(rfs.value)) setRefunds(rfs.value)
+      if (recs.status === 'fulfilled' && Array.isArray(recs.value)) setReconciliations(recs.value)
+      if (pays.status === 'fulfilled' && Array.isArray(pays.value)) setPayrolls(pays.value)
+      if (roles.status === 'fulfilled' && Array.isArray(roles.value)) setRoleAssignments(roles.value)
+      if (locks.status === 'fulfilled' && Array.isArray(locks.value)) setPeriodLocks(locks.value)
+      if (lockedEx.status === 'fulfilled' && Array.isArray(lockedEx.value)) setLockedExams(lockedEx.value)
     } finally {
       setLoading(false)
     }
@@ -350,6 +355,70 @@ export function AdminApprovalsPage() {
                 Tháng {lock.month}/{lock.year} ({lock.reason})
               </span>
             ))}
+          </div>
+        )}
+      </section>
+
+      {/* 6. Mở khóa ca khám Bác sĩ & Hoàn nhập kho FEFO */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              6. Mở khóa ca khám Bác sĩ &amp; Hoàn nhập kho FEFO ({lockedExams.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Khi mở khóa ca khám đã hoàn thành, hệ thống tự đẩy bút toán đảo sang Kế toán và lập phiếu Hoàn nhập kho (RETURN_IN) cộng lại tồn kho lô FEFO đã trừ.
+            </p>
+          </div>
+        </div>
+
+        {lockedExams.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-400">Không có ca khám nào đang khóa sổ.</p>
+        ) : (
+          <div className="space-y-3">
+            {lockedExams.map((exam) => {
+              const reasonVal = unlockReasons[exam.id] ?? ''
+              return (
+                <div
+                  key={exam.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {exam.code} · {exam.patientName} ({exam.patientCode})
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      BS: {exam.doctorName} · {exam.roomName} · VTYT/Thuốc đã xuất: {exam.suppliesCount} mục
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={reasonVal}
+                      onChange={(e) => setUnlockReasons((prev) => ({ ...prev, [exam.id]: e.target.value }))}
+                      placeholder="Lý do mở khóa (bắt buộc)..."
+                      aria-label={`Lý do mở khóa ${exam.code}`}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyKey === `unlock-${exam.id}` || !reasonVal.trim()}
+                      onClick={() =>
+                        void runAction(
+                          `unlock-${exam.id}`,
+                          () => unlockExaminationByAdmin(exam.id, reasonVal.trim()),
+                          `Đã mở khóa ca khám ${exam.code} và hoàn nhập kho (RETURN_IN) nếu có.`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                    >
+                      <Unlock className="size-3.5" />
+                      <span>Mở khóa &amp; Hoàn nhập kho</span>
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         )}
       </section>

@@ -79,3 +79,31 @@ export class UpdateIntakeServicesDto {
   @Type(() => ServiceSelectionDto)
   services!: ServiceSelectionDto[];
 }
+
+export class UpdateWaitingIntakeDto {
+  @ApiPropertyOptional({ example: 'Đau răng hàm dưới bên trái khi nhai' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  symptoms?: string;
+
+  @ApiPropertyOptional({ example: 'Ưu tiên', enum: ['Thường', 'Ưu tiên'] })
+  @IsOptional()
+  @IsString()
+  @IsIn(['Thường', 'Ưu tiên'])
+  priority?: 'Thường' | 'Ưu tiên';
+
+  @ApiPropertyOptional({ example: 'Đau cấp tính' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  priorityReason?: string;
+
+  @ApiPropertyOptional({ example: 'room-02' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  roomCode?: string;
+}

@@ -62,6 +62,7 @@ describe('Admin Feature Pages', () => {
     )
 
     expect(await screen.findByRole('heading', { name: /phê duyệt độc lập & khóa sổ/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /mở khóa ca khám bác sĩ & hoàn nhập kho fefo/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /quản trị tài khoản & phân quyền/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /nhật ký kiểm toán & tri thức ai/i })).toBeInTheDocument()
   })

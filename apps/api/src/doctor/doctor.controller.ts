@@ -54,6 +54,12 @@ export class DoctorController {
     return this.service.getSuppliesCatalog();
   }
 
+  @Get('examinations/locked')
+  @ApiOperation({ summary: 'Danh sách ca khám đã khóa sổ (phục vụ Admin mở khóa & hoàn nhập kho)' })
+  getLockedExaminations() {
+    return this.service.getLockedExaminations();
+  }
+
   @Get('examinations/:id')
   @ApiOperation({ summary: 'Lấy chi tiết hồ sơ khám bệnh theo ID' })
   getExaminationById(@Param('id', ParseIntPipe) id: number) {
@@ -100,6 +106,16 @@ export class DoctorController {
     @Body() dto: CancelExaminationDto,
   ) {
     return this.service.cancelExamination(id, dto);
+  }
+
+  @Post('examinations/:id/return-to-reception')
+  @ApiOperation({ summary: 'Trả lại Tiếp nhận khi đang khám (IN_PROGRESS) để chỉnh sửa thông tin mà không hủy hồ sơ' })
+  returnToReception(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CancelExaminationDto,
+    @Req() req: Request & { user?: AuthenticatedDoctor },
+  ) {
+    return this.service.returnToReception(id, dto, req.user?.sub);
   }
 
   @Post('examinations/:id/absent')

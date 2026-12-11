@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../infrastructure/database/prisma.service.js';
 import { AccountingService } from '../accounting/accounting.service.js';
 import type { CreatePatientDto, UpdatePatientDto } from './dto/patient.dto.js';
-import type { CreateIntakeDto, UpdateIntakeServicesDto } from './dto/intake.dto.js';
+import type { CreateIntakeDto, UpdateIntakeServicesDto, UpdateWaitingIntakeDto } from './dto/intake.dto.js';
 import type { IntakeFiltersDto } from './dto/queue-actions.dto.js';
 import { clinicDateToDbDate, getClinicTimeParts, isClinicShiftActive, previousClinicDate } from '../common/clinic-time.js';
 import { ReceptionQueueService } from './reception-queue.service.js';
@@ -399,6 +399,93 @@ export class ReceptionService {
       });
     });
     return printData;
+  }
+
+  async updateWaitingIntake(intakeCode: string, dto: UpdateWaitingIntakeDto, actorId?: number) {
+    const intake = await this.prisma.intake.findUnique({
+      where: { code: intakeCode },
+      include: {
+        room: true,
+        queueTicket: true,
+        examination: true,
+      },
+    });
+    if (!intake) throw new NotFoundException(`Không tìm thấy phiếu tiếp nhận ${intakeCode}.`);
+    if (!intake.queueTicket || intake.queueTicket.status !== 'WAITING' || intake.examination) {
+      throw new BadRequestException('Chỉ được sửa triệu chứng / chuyển phòng khi phiếu còn đang chờ và bác sĩ chưa gọi khám.');
+    }
+
+    const nextSymptoms = dto.symptoms !== undefined ? dto.symptoms.trim() : intake.symptoms;
+    if (!nextSymptoms) {
+      throw new BadRequestException('Triệu chứng không được để trống.');
+    }
+    const nextPriority = dto.priority ?? (intake.priority as 'Thường' | 'Ưu tiên');
+    const nextPriorityReason =
+      nextPriority === 'Ưu tiên'
+        ? (dto.priorityReason !== undefined ? dto.priorityReason.trim() : intake.priorityReason) || null
+        : null;
+
+    let targetRoomId = intake.roomId;
+    let targetRoomCode = intake.room?.code;
+    if (dto.roomCode && dto.roomCode !== intake.room?.code) {
+      const targetRoom = await this.prisma.clinicRoom.findUnique({ where: { code: dto.roomCode } });
+      if (!targetRoom || !targetRoom.isActive) {
+        throw new BadRequestException(`Phòng khám ${dto.roomCode} không tồn tại hoặc đang ngừng hoạt động.`);
+      }
+      targetRoomId = targetRoom.id;
+      targetRoomCode = targetRoom.code;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.intake.update({
+        where: { id: intake.id },
+        data: {
+          symptoms: nextSymptoms,
+          priority: nextPriority,
+          priorityReason: nextPriorityReason,
+          roomId: targetRoomId,
+        },
+      });
+
+      await tx.queueTicket.update({
+        where: { id: intake.queueTicket!.id },
+        data: {
+          priority: nextPriority,
+          priorityReason: nextPriorityReason,
+          ...(targetRoomId != null ? { roomId: targetRoomId } : {}),
+        },
+      });
+
+      await tx.intakeAuditLog.create({
+        data: {
+          intakeId: intake.id,
+          action: 'WAITING_INTAKE_UPDATED',
+          actorId,
+          reason: 'Cập nhật triệu chứng / phòng khám khi đang chờ',
+          changesJson: JSON.stringify({
+            before: {
+              symptoms: intake.symptoms,
+              priority: intake.priority,
+              roomCode: intake.room?.code,
+            },
+            after: {
+              symptoms: nextSymptoms,
+              priority: nextPriority,
+              roomCode: targetRoomCode,
+            },
+          }),
+        },
+      });
+    });
+
+    const all = await this.getIntakes({});
+    return all.find((item) => item.id === intake.code) ?? {
+      id: intake.code,
+      symptoms: nextSymptoms,
+      priority: nextPriority,
+      priorityReason: nextPriorityReason ?? undefined,
+      roomId: targetRoomCode ?? '',
+    };
   }
 
   async cancelIntake(intakeCode: string, reason: string, actorId?: number) {

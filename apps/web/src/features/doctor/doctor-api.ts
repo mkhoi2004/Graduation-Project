@@ -172,6 +172,30 @@ export async function cancelExaminationApi(
   return payload
 }
 
+export async function returnToReceptionApi(
+  examinationId: number,
+  reason: string,
+): Promise<{ success: boolean; intakeCode: string; message: string }> {
+  const response = await fetch(`${apiUrl}/doctor/examinations/${examinationId}/return-to-reception`, {
+    method: 'POST',
+    headers: authorizedHeaders(),
+    body: JSON.stringify({ reason }),
+  })
+  const payload = (await response.json().catch(() => ({}))) as {
+    success?: boolean
+    intakeCode?: string
+    message?: string
+  }
+  if (!response.ok) {
+    throw new Error(payload.message ?? 'Không thể trả phiếu về Tiếp nhận.')
+  }
+  return {
+    success: Boolean(payload.success),
+    intakeCode: payload.intakeCode ?? '',
+    message: payload.message ?? 'Đã trả về Tiếp nhận.',
+  }
+}
+
 export async function unlockExaminationApi(
   examinationId: number,
   reason: string,

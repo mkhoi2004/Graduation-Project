@@ -58,3 +58,26 @@ export const syncAiTraining = () =>
     '/ai-assistant/sync-training',
     { method: 'POST' },
   )
+
+export interface LockedExaminationItem {
+  id: number
+  code: string
+  patientName: string
+  patientCode: string
+  doctorName: string
+  roomName: string
+  completedAt: string | null
+  suppliesCount: number
+}
+
+export const fetchLockedExaminations = () =>
+  adminRequest<LockedExaminationItem[]>('/doctor/examinations/locked')
+
+export const unlockExaminationByAdmin = (examinationId: number, reason: string) =>
+  adminRequest<{ success: boolean; returnedStockItems?: number; message: string }>(
+    `/doctor/examinations/${examinationId}/unlock`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    },
+  )

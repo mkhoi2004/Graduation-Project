@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { AlertTriangle, X } from 'lucide-react'
-import { cancelExaminationApi } from '../doctor-api'
+import { AlertTriangle, RotateCcw, X } from 'lucide-react'
+import { cancelExaminationApi, fetchDoctorQueue, returnToReceptionApi } from '../doctor-api'
 import { useDoctor } from '../doctor-context'
 import { inputClass, labelClass } from '../../reception/reception-ui'
 
@@ -27,6 +27,30 @@ export function CancelModal() {
       dispatch({ type: 'SET_STEP', step: 4 })
     } catch (err: any) {
       setErrorMessage(err.message ?? 'Không thể ngừng khám. Vui lòng thử lại.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleReturnToReception = async () => {
+    if (!reason.trim()) {
+      setErrorMessage('Bắt buộc phải nhập lý do để trả lại Tiếp nhận.')
+      return
+    }
+
+    try {
+      setIsSubmitting(true)
+      setErrorMessage(null)
+      await returnToReceptionApi(currentExam.id, reason.trim())
+      const queueRes = await fetchDoctorQueue().catch(() => null)
+      if (queueRes) {
+        dispatch({ type: 'SET_QUEUE', queue: queueRes.queue, summary: queueRes.summary })
+      }
+      dispatch({ type: 'SET_CURRENT_EXAM', exam: null })
+      dispatch({ type: 'SET_CANCEL_MODAL', open: false })
+      dispatch({ type: 'SET_STEP', step: 1 })
+    } catch (err: any) {
+      setErrorMessage(err.message ?? 'Không thể trả phiếu về Tiếp nhận. Vui lòng thử lại.')
     } finally {
       setIsSubmitting(false)
     }
@@ -89,7 +113,7 @@ export function CancelModal() {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
           <button
             type="button"
             disabled={isSubmitting}
@@ -97,6 +121,15 @@ export function CancelModal() {
             className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
           >
             Đóng
+          </button>
+          <button
+            type="button"
+            disabled={isSubmitting || !reason.trim()}
+            onClick={handleReturnToReception}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-[#5546e8] hover:bg-indigo-100 transition disabled:opacity-50"
+          >
+            <RotateCcw className="size-4" />
+            <span>Trả lại Tiếp nhận</span>
           </button>
           <button
             type="button"

@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthenticatedUser, ReceptionAccessGuard } from './reception-access.guard.js';
 import { ReceptionService } from './reception.service.js';
 import { CreatePatientDto, UpdatePatientDto } from './dto/patient.dto.js';
-import { CreateIntakeDto, UpdateIntakeServicesDto } from './dto/intake.dto.js';
+import { CreateIntakeDto, UpdateIntakeServicesDto, UpdateWaitingIntakeDto } from './dto/intake.dto.js';
 import { CancelIntakeDto, IntakeFiltersDto } from './dto/queue-actions.dto.js';
 
 @ApiTags('Reception')
@@ -61,6 +61,16 @@ export class ReceptionController {
     @Req() req: Request & { user?: AuthenticatedUser },
   ) {
     return this.service.updateIntakeServices(code, dto, req.user?.sub);
+  }
+
+  @Patch('intakes/:code')
+  @ApiOperation({ summary: 'Sửa triệu chứng, ưu tiên hoặc chuyển phòng khi phiếu còn WAITING' })
+  updateWaitingIntake(
+    @Param('code') code: string,
+    @Body() dto: UpdateWaitingIntakeDto,
+    @Req() req: Request & { user?: AuthenticatedUser },
+  ) {
+    return this.service.updateWaitingIntake(code, dto, req.user?.sub);
   }
 
   @Post('intakes/:code/pay-cash')

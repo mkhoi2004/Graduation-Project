@@ -505,8 +505,103 @@ export class DoctorService {
   }
 
   /**
+   * Trả ca khám đang diễn ra (IN_PROGRESS) về lại Tiếp nhận để sửa triệu chứng/dịch vụ/phòng mà không hủy hồ sơ.
+   */
+  async returnToReception(examinationId: number, dto: CancelExaminationDto, actorId?: number) {
+    if (!dto.reason || !dto.reason.trim()) {
+      throw new BadRequestException('Bắt buộc phải nhập lý do trả lại Tiếp nhận.');
+    }
+
+    const exam = await this.prisma.doctorExamination.findUnique({
+      where: { id: examinationId },
+      include: { intake: { include: { queueTicket: true } } },
+    });
+    if (!exam) {
+      throw new NotFoundException(`Không tìm thấy ca khám #${examinationId}.`);
+    }
+    if (exam.status !== 'IN_PROGRESS') {
+      throw new BadRequestException('Chỉ được trả lại Tiếp nhận khi ca khám đang ở trạng thái Đang khám.');
+    }
+
+    await this.warehouseStub.releaseStock(examinationId);
+
+    const reasonText = dto.reason.trim();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.supplyReservation.deleteMany({ where: { examinationId } });
+      await tx.examinationSupply.deleteMany({ where: { examinationId } });
+      await tx.examinationPrintHistory.deleteMany({ where: { examinationId } });
+      await tx.examinationAuditLog.deleteMany({ where: { examinationId } });
+      await tx.doctorExamination.delete({ where: { id: examinationId } });
+
+      await tx.intake.update({
+        where: { id: exam.intakeId },
+        data: { status: 'TRANSFERRED' },
+      });
+
+      if (exam.intake.queueTicket) {
+        await tx.queueTicket.updateMany({
+          where: { id: exam.intake.queueTicket.id, status: 'CALLED' },
+          data: { status: 'WAITING', calledAt: null },
+        });
+        await tx.roomQueueCounter.updateMany({
+          where: {
+            businessDate: exam.intake.queueTicket.businessDate,
+            roomId: exam.intake.queueTicket.roomId,
+            currentTicketId: exam.intake.queueTicket.id,
+          },
+          data: { currentTicketId: null, currentNumber: null },
+        });
+      }
+
+      await tx.intakeAuditLog.create({
+        data: {
+          intakeId: exam.intakeId,
+          action: 'RETURNED_TO_RECEPTION',
+          actorId,
+          reason: reasonText,
+          changesJson: JSON.stringify({ returnedFromExaminationId: examinationId, examinationCode: exam.code }),
+        },
+      });
+    });
+
+    return {
+      success: true,
+      intakeCode: exam.intake.code,
+      message: `Đã trả phiếu ${exam.intake.code} về lại Tiếp nhận để chỉnh sửa.`,
+    };
+  }
+
+  /**
+   * Danh sách ca khám đã khóa sổ (dành cho Admin mở khóa & hoàn nhập kho).
+   */
+  async getLockedExaminations() {
+    const exams = await this.prisma.doctorExamination.findMany({
+      where: { isLocked: true, status: 'COMPLETED' },
+      include: {
+        patient: true,
+        doctor: true,
+        room: true,
+        supplies: true,
+      },
+      orderBy: { completedAt: 'desc' },
+      take: 30,
+    });
+
+    return exams.map((exam) => ({
+      id: exam.id,
+      code: exam.code,
+      patientName: exam.patient.fullName,
+      patientCode: exam.patient.code,
+      doctorName: exam.doctor.fullName,
+      roomName: exam.room.name,
+      completedAt: exam.completedAt?.toISOString() ?? null,
+      suppliesCount: exam.supplies.length,
+    }));
+  }
+
+  /**
    * Mở khóa hồ sơ (Dành riêng cho Quản trị viên / Trưởng khoa).
-   * Mọi thao tác đều lưu vết vào ExaminationAuditLog.
+   * Mọi thao tác đều lưu vết vào ExaminationAuditLog và hoàn nhập kho RETURN_IN nếu đã xuất VTTH/thuốc.
    */
   async unlockExamination(examinationId: number, dto: UnlockExaminationDto, actorId: number) {
     const exam = await this.prisma.doctorExamination.findUnique({
@@ -515,6 +610,8 @@ export class DoctorService {
     if (!exam) {
       throw new NotFoundException(`Không tìm thấy ca khám #${examinationId}.`);
     }
+
+    const returned = await this.warehouseStub.returnStock(examinationId, dto.reason, actorId);
 
     await this.accountingStub.enqueueReversal({
       examinationId,
@@ -534,14 +631,19 @@ export class DoctorService {
           action: 'UNLOCK',
           actorId,
           reason: dto.reason,
-          changesJson: JSON.stringify({ isLockedBefore: true, isLockedAfter: false }),
+          changesJson: JSON.stringify({
+            isLockedBefore: true,
+            isLockedAfter: false,
+            returnedStockItems: returned.returnedItems,
+          }),
         },
       }),
     ]);
 
     return {
       success: true,
-      message: `Đã mở khóa ca khám ${exam.code} thành công.`,
+      returnedStockItems: returned.returnedItems,
+      message: `Đã mở khóa ca khám ${exam.code}${returned.returnedItems > 0 ? ` và hoàn nhập ${returned.returnedItems} mục VTTH/thuốc về kho (RETURN_IN)` : ''}.`,
     };
   }
 

@@ -91,6 +91,7 @@ describe('DoctorService', () => {
       reserveStock: vi.fn().mockResolvedValue({ success: true }),
       deductStock: vi.fn().mockResolvedValue({ success: true }),
       releaseStock: vi.fn().mockResolvedValue({ success: true }),
+      returnStock: vi.fn().mockResolvedValue({ success: true, returnedItems: 0 }),
     };
 
     mockAccountingStub = {

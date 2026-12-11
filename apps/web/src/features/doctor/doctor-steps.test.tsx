@@ -380,6 +380,34 @@ describe('Doctor UI Workflow Steps', () => {
     )
   })
 
+  it('returns examining patient back to reception without cancelling intake', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(doctorApi, 'fetchCurrentExamining').mockResolvedValue(mockExam)
+    vi.spyOn(doctorApi, 'returnToReceptionApi').mockResolvedValue({
+      success: true,
+      intakeCode: 'TN20261018/0001',
+      message: 'Đã trả về Tiếp nhận.',
+    })
+
+    render(
+      <MemoryRouter>
+        <DoctorLayout session={mockDoctorSession} />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: /từ chối \/ ngừng khám/i }))
+    await user.type(
+      screen.getByPlaceholderText(/ví dụ: bệnh nhân có dấu hiệu/i),
+      'Sai triệu chứng từ tiếp nhận, cần sửa lại.',
+    )
+    await user.click(screen.getByRole('button', { name: /trả lại tiếp nhận/i }))
+
+    expect(doctorApi.returnToReceptionApi).toHaveBeenCalledWith(
+      101,
+      'Sai triệu chứng từ tiếp nhận, cần sửa lại.',
+    )
+  })
+
   it('uses the room assigned by the server and does not expose room selectors', async () => {
     render(
       <MemoryRouter>

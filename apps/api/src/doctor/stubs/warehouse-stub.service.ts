@@ -165,4 +165,114 @@ export class WarehouseServiceStub {
 
     return { success: true, releasedItems: result.count };
   }
+
+  /**
+   * Hoàn nhập kho (RETURN_IN) về đúng các lô FEFO đã trừ khi Admin mở khóa ca khám đã hoàn thành.
+   */
+  async returnStock(
+    examinationId: number,
+    reason: string,
+    actorId?: number,
+  ): Promise<{ success: boolean; returnedItems: number }> {
+    return this.prisma.$transaction(async (tx) => {
+      const outDoc = await tx.stockDocument.findFirst({
+        where: { idempotencyKey: `doctor-examination-${examinationId}` },
+        include: {
+          lines: {
+            include: {
+              supply: true,
+              allocations: true,
+            },
+          },
+        },
+      });
+
+      if (!outDoc || outDoc.lines.length === 0) {
+        return { success: true, returnedItems: 0 };
+      }
+
+      const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+      const returnKey = `return-examination-${examinationId}-${Date.now()}`;
+      const returnDoc = await tx.stockDocument.create({
+        data: {
+          code: `NH${stamp}/K${String(examinationId).padStart(5, '0')}-${String(Date.now()).slice(-4)}`,
+          type: 'IN',
+          status: 'POSTED',
+          patientId: outDoc.patientId,
+          examinationId,
+          recipientDepartment: 'Hoàn nhập từ phòng khám',
+          reason: `Hoàn nhập kho (RETURN_IN) do mở khóa ca khám #${examinationId}: ${reason}`,
+          idempotencyKey: returnKey,
+          postedAt: new Date(),
+          lines: {
+            create: outDoc.lines.map((line) => ({
+              supplyId: line.supplyId,
+              inputQuantity: line.convertedQuantity,
+              inputUnit: line.inputUnit,
+              conversionFactor: 1,
+              convertedQuantity: line.convertedQuantity,
+              inputUnitPrice: 0,
+              vatRate: 0,
+            })),
+          },
+        },
+        include: { lines: true },
+      });
+
+      let returnedItems = 0;
+      for (const outLine of outDoc.lines) {
+        const returnLine = returnDoc.lines.find((l) => l.supplyId === outLine.supplyId)!;
+        let restoredQty = 0;
+        for (const alloc of outLine.allocations) {
+          const allocQty = Number(alloc.quantity);
+          await tx.inventoryBatch.update({
+            where: { id: alloc.batchId },
+            data: { quantity: { increment: allocQty } },
+          });
+          await tx.stockLedgerEntry.create({
+            data: {
+              documentId: returnDoc.id,
+              documentLineId: returnLine.id,
+              supplyId: outLine.supplyId,
+              batchId: alloc.batchId,
+              direction: 'IN',
+              quantity: allocQty,
+              unitCost: alloc.unitCost,
+              amount: alloc.amount,
+              balanceAfter: outLine.supply.inStock + restoredQty + allocQty,
+            },
+          });
+          restoredQty += allocQty;
+        }
+        if (restoredQty > 0) {
+          await tx.medicalSupply.update({
+            where: { id: outLine.supplyId },
+            data: { inStock: { increment: restoredQty } },
+          });
+          returnedItems += 1;
+        }
+      }
+
+      // Đổi idempotencyKey của phiếu xuất cũ và trả reservation về RESERVED để bác sĩ có thể ghi sổ lại sau khi sửa
+      await tx.stockDocument.update({
+        where: { id: outDoc.id },
+        data: { idempotencyKey: `${outDoc.idempotencyKey}-returned-${Date.now()}` },
+      });
+      await tx.supplyReservation.updateMany({
+        where: { examinationId, status: 'DEDUCTED' },
+        data: { status: 'RESERVED' },
+      });
+      await tx.warehouseAuditLog.create({
+        data: {
+          documentId: returnDoc.id,
+          action: 'RETURN_IN_FROM_EXAMINATION',
+          actorId,
+          reason,
+          changesJson: JSON.stringify({ examinationId, originalOutDocumentId: outDoc.id, returnedItems }),
+        },
+      });
+
+      return { success: true, returnedItems };
+    }, { timeout: 15000 });
+  }
 }

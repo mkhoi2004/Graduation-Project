@@ -226,6 +226,27 @@ export async function transferIntakeApi(intakeCode: string): Promise<Intake> {
   return payload
 }
 
+export async function updateWaitingIntakeApi(
+  intakeCode: string,
+  input: {
+    symptoms?: string
+    priority?: Intake['priority']
+    priorityReason?: string
+    roomCode?: string
+  },
+): Promise<Intake> {
+  const response = await fetch(`${apiUrl}/reception/intakes/${encodeURIComponent(intakeCode)}`, {
+    method: 'PATCH',
+    headers: authorizedHeaders(),
+    body: JSON.stringify(input),
+  })
+  const payload = (await response.json().catch(() => ({}))) as Intake & { message?: string }
+  if (!response.ok) {
+    throw new Error(payload.message ?? 'Không thể cập nhật thông tin phiếu chờ.')
+  }
+  return payload
+}
+
 export async function deletePatientApi(patientCode: string, reason?: string): Promise<{ success: boolean; message: string }> {
   const url = `${apiUrl}/reception/patients/${encodeURIComponent(patientCode)}${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`
   const response = await fetch(url, {
