@@ -1,4 +1,4 @@
-import { ClipboardPlus, CreditCard, Database, FileText, LayoutDashboard, LogOut, Send, Sparkles, Stethoscope, UsersRound } from 'lucide-react'
+import { ClipboardPlus, CreditCard, Database, FileText, LayoutDashboard, LogOut, Send, Stethoscope, UsersRound } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { type AuthSession } from '@/lib/auth-session'
 import { useAuth } from '@/features/auth/auth-context'
@@ -32,15 +32,6 @@ function ReceptionLayoutInner({ session, onLogout }: { session: AuthSession; onL
           </div>
           <div className="flex items-center gap-3">
             <AttendanceHeaderWidget session={session} />
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'LOAD_DEMO_DATA' })}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-[#dedaff] bg-[#f0efff] px-3 py-2 text-xs font-semibold text-[#5546e8] transition hover:bg-[#e4e1ff]"
-              title="Nạp 5 bệnh nhân và 4 phiếu tiếp nhận mẫu"
-            >
-              <Sparkles className="size-3.5" />
-              <span>Nạp dữ liệu mẫu</span>
-            </button>
             <button
               type="button"
               onClick={() => dispatch({ type: 'CLEAR_DATA' })}
