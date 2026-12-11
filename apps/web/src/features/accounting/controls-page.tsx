@@ -442,7 +442,7 @@ export function AccountingControlsPage() {
                 Sau khi khóa kỳ, không thể thêm/sửa chứng từ ở kỳ cũ; mọi điều chỉnh phải thực hiện ở kỳ mới
               </p>
             </div>
-            {isAdmin && (
+            {isChiefAccountant && (
               <button
                 type="button"
                 onClick={() => setIsLockModalOpen(true)}
@@ -552,7 +552,7 @@ export function AccountingControlsPage() {
                         <td className="p-3 text-center">
                           {isPending ? (
                             <span className="inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                              Chờ Admin duyệt
+                              Chờ Kế toán trưởng duyệt
                             </span>
                           ) : (
                             <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -561,7 +561,7 @@ export function AccountingControlsPage() {
                           )}
                         </td>
                         <td className="p-3 text-center">
-                          {isPending && isAdmin && (
+                          {isPending && isChiefAccountant && (
                             <button
                               type="button"
                               onClick={() => handleApproveRefund(ref.id)}

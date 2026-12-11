@@ -1,14 +1,13 @@
-import { LayoutDashboard, LogOut, ScrollText, ShieldCheck, Users } from 'lucide-react'
+import { LayoutDashboard, LogOut, ScrollText, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { type AuthSession } from '@/lib/auth-session'
 import { useAuth } from '@/features/auth/auth-context'
 import { AttendanceHeaderWidget } from '../personnel/attendance-header-widget'
 
 const tabs = [
-  { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
-  { to: '/admin/approvals', label: 'Phê duyệt & Khóa sổ', icon: ShieldCheck },
+  { to: '/admin', label: 'Tổng quan IT', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Tài khoản & Phân quyền', icon: Users },
-  { to: '/admin/system', label: 'Audit Log & Tri thức AI', icon: ScrollText },
+  { to: '/admin/system', label: 'Hệ thống & Tri thức AI', icon: ScrollText },
 ]
 
 export function AdminLayout({ session }: { session: AuthSession }) {
@@ -28,7 +27,7 @@ export function AdminLayout({ session }: { session: AuthSession }) {
             <img src="/Logo.png" alt="DentalKhoi" className="h-10 w-auto object-contain" />
             <div>
               <p className="font-bold">DentalKhoi</p>
-              <p className="text-xs text-slate-400">Trung tâm Quản trị &amp; Phê duyệt</p>
+              <p className="text-xs text-slate-400">Quản trị viên Hệ thống (IT Support)</p>
             </div>
           </div>
 

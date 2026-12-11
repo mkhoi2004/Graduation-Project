@@ -246,6 +246,25 @@ describe('AccountingService source ingestion', () => {
     expect(prisma.accountingEntry.create).toHaveBeenCalledWith({ data: expect.objectContaining({ direction: 'OUT', category: 'REFUND', reversalOfId: 30 }) });
   });
 
+  it('allows chief accountant to approve refund and lock accounting period while blocking regular accounting staff', async () => {
+    prisma.accountingPeriodLock.findUnique.mockResolvedValue(null);
+    prisma.refundRequest.findUnique.mockResolvedValue({ id: 101, status: 'PENDING_APPROVAL', createdById: 5, patientId: 11, amount: 100_000, originalEntryId: 30, reason: 'Hoàn tiền' });
+    prisma.accountingEntry.findUnique = vi.fn().mockResolvedValue({ id: 30, sourceCode: 'TNK-1', roomId: 5, paymentMethod: 'CASH' });
+    prisma.accountingEntry.create.mockResolvedValue({ id: 82 });
+    prisma.refundRequest.update.mockResolvedValue({ id: 101, status: 'APPROVED', refundEntryId: 82 });
+
+    prisma.employee = { findFirst: vi.fn().mockResolvedValue({ title: 'Nhân viên kế toán' }) };
+    await expect(service.approveRefund(101, { id: 6, role: 'ACCOUNTING_STAFF' })).rejects.toThrow('Chỉ Kế toán trưởng');
+
+    prisma.employee = { findFirst: vi.fn().mockResolvedValue({ title: 'Kế toán trưởng' }) };
+    const approved = await service.approveRefund(101, { id: 2, role: 'ACCOUNTING_STAFF' });
+    expect(approved.status).toBe('APPROVED');
+
+    prisma.accountingPeriodLock.create.mockResolvedValue({ id: 9, year: 2026, month: 12 });
+    const locked = await service.lockPeriod({ year: 2026, month: 12, reason: 'Chốt sổ tháng 12' }, { id: 2, role: 'ACCOUNTING_STAFF' });
+    expect(locked.month).toBe(12);
+  });
+
   it('requires a different confirmer for cash reconciliation', async () => {
     prisma.cashReconciliation.findUnique.mockResolvedValue({ id: 110, recordedById: 5, confirmedById: null });
     await expect(service.confirmReconciliation(110, { id: 5, role: 'ACCOUNTING_STAFF' })).rejects.toThrow('Người xác nhận phải khác người nhập');

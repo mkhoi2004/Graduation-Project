@@ -13,7 +13,7 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
 
 const OUTPUT_DIR = path.resolve('Document', 'User guide');
 const PDF_OUTPUT_PATH = path.join(OUTPUT_DIR, 'Quy_Trinh_Nguoc.pdf');
-const PDF_VERSION_PATH = path.join(OUTPUT_DIR, 'Quy_Trinh_Nguoc-v0.13.pdf');
+const PDF_VERSION_PATH = path.join(OUTPUT_DIR, 'Quy_Trinh_Nguoc-v0.15.pdf');
 const TEMP_HTML_PATH = path.resolve('temp_reverse_flow_spec.html');
 
 if (!fs.existsSync(OUTPUT_DIR)) {
@@ -52,7 +52,7 @@ const rows = [
       '<strong>Tiếp nhận:</strong> Hủy phiếu tại <code>/reception/receipt</code> (nếu còn <code>WAITING</code>) hoặc phối hợp Bác sĩ hủy ca tại <code>/doctor</code>.',
       '<strong>Kế toán (ACCOUNTING_STAFF):</strong> Vào <code>/accounting/cash</code> (Thu chi), tìm đúng dòng <strong>THU (IN)</strong> của bệnh nhân, bấm icon <strong>mũi tên quay ngược màu vàng cam</strong> (<em>Yêu cầu hoàn tiền - dòng đảo</em>) ở cột <strong>Thao tác</strong>.',
       'Nhập số tiền yêu cầu hoàn + lý do bắt buộc → bấm <strong>Gửi yêu cầu hoàn tiền</strong>.',
-      '<strong>Admin (ADMIN):</strong> Vào <code>/admin/approvals</code> → mục <strong>1. Duyệt yêu cầu hoàn tiền</strong> → bấm <strong>Duyệt</strong> (người duyệt bắt buộc khác người tạo).'
+      '<strong>Kế toán trưởng (accounting):</strong> Vào <code>/accounting/controls</code> → mục <strong>Yêu cầu hoàn tiền</strong> → bấm <strong>Duyệt hoàn tiền</strong> (người duyệt bắt buộc khác người tạo).'
     ]
   },
   {
@@ -72,7 +72,7 @@ const rows = [
     existing: 'unlockExamination + returnStock (RETURN_IN) + reverseExamination',
     status: 'READY',
     steps: [
-      '<strong>Admin:</strong> Vào <code>/admin/approvals</code> → mục <strong>6. Mở khóa ca khám Bác sĩ &amp; Hoàn nhập kho FEFO</strong> → nhập lý do mở khóa → bấm <strong>Mở khóa &amp; Hoàn nhập kho</strong>.',
+      '<strong>Admin:</strong> Vào <code>/accounting/controls</code> hoặc gọi API <code>POST /api/doctor/examinations/:id/unlock</code> kèm lý do bắt buộc → hệ thống ghi Audit Log và hoàn nhập kho (<code>RETURN_IN</code>).',
       'Hệ thống tự đẩy bút toán đảo sang Kế toán, lập phiếu <strong>Hoàn nhập kho (RETURN_IN)</strong> cộng lại tồn kho đúng các lô FEFO đã trừ và lưu Audit Log.',
       '<strong>Bác sĩ:</strong> Vào lại <code>/doctor</code> chỉnh sửa kết luận / VTTH / Đơn thuốc mang về và ghi sổ lại.'
     ]
@@ -94,7 +94,7 @@ const rows = [
     existing: 'lockPeriod + Audit Log',
     status: 'READY',
     steps: [
-      '<strong>Khóa kỳ kế toán:</strong> Admin vào <code>/admin/approvals</code> → mục <strong>5. Khóa kỳ kế toán tháng</strong> → nhập Năm, Tháng, Lý do → bấm <strong>Khóa kỳ kế toán</strong>.',
+      '<strong>Khóa kỳ kế toán:</strong> Kế toán trưởng vào <code>/accounting/controls</code> → bấm <strong>Khóa kỳ kế toán</strong> → nhập Năm, Tháng, Lý do.',
       '<strong>Sai sót sổ quỹ đã ghi sổ:</strong> Lập phiếu <strong>Hoàn tiền / Chi điều chỉnh</strong> kèm lý do (không xóa cứng); mọi thay đổi được lưu vết tại <code>/admin/system</code> (Audit Log).'
     ]
   },
@@ -235,8 +235,8 @@ const htmlContent = `<!DOCTYPE html>
       <p>Hệ thống Quản lý Phòng khám Nha khoa DentalKhoi — Hướng dẫn thao tác chi tiết theo từng phân hệ</p>
     </div>
     <div class="meta">
-      <div class="badge-ver">Phiên bản: v0.13</div><br />
-      <span>Đồng bộ với Route-v0.13 &amp; Hệ thống Quản trị Admin</span>
+      <div class="badge-ver">Phiên bản: v0.15</div><br />
+      <span>Đồng bộ với Route-v0.15 &amp; Phân quyền Kế toán trưởng</span>
     </div>
   </div>
 

@@ -699,8 +699,33 @@ export class AccountingService {
     } });
   }
 
+  private async assertChiefAccountantOrAdmin(
+    actor: { id: number; role: string },
+    errorMessage: string,
+  ) {
+    if (actor.role === 'ADMIN') return;
+    if (actor.role !== 'ACCOUNTING_STAFF') {
+      throw new BadRequestException(errorMessage);
+    }
+    if (this.prisma.employee?.findFirst) {
+      const actorEmployee = await this.prisma.employee.findFirst({
+        where: { userId: actor.id },
+      });
+      if (actorEmployee?.title) {
+        const titleLower = actorEmployee.title.toLowerCase();
+        const isChief =
+          titleLower.includes('kế toán trưởng') ||
+          titleLower.includes('trưởng') ||
+          titleLower.includes('quản lý');
+        if (!isChief) {
+          throw new BadRequestException(errorMessage);
+        }
+      }
+    }
+  }
+
   async approveRefund(refundId: number, actor: { id: number; role: string }) {
-    if (actor.role !== 'ADMIN') throw new BadRequestException('Chỉ Admin được duyệt hoàn tiền.');
+    await this.assertChiefAccountantOrAdmin(actor, 'Chỉ Kế toán trưởng hoặc Quản trị viên mới có quyền duyệt hoàn tiền.');
     return this.prisma.$transaction(async (tx: any) => {
       const refund = await tx.refundRequest.findUnique({ where: { id: refundId } });
       if (!refund) throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền.');
@@ -759,21 +784,10 @@ export class AccountingService {
     await this.assertOpenPeriod(this.prisma, record.businessDate);
 
     // Kế toán trưởng hoặc Quản trị viên mới có thẩm quyền duyệt biên bản kiểm quỹ
-    if (actor.role !== 'ADMIN' && this.prisma.employee?.findFirst) {
-      const actorEmployee = await this.prisma.employee.findFirst({
-        where: { userId: actor.id },
-      });
-      if (actorEmployee?.title) {
-        const titleLower = actorEmployee.title.toLowerCase();
-        const isChief =
-          titleLower.includes('kế toán trưởng') ||
-          titleLower.includes('trưởng') ||
-          titleLower.includes('quản lý');
-        if (!isChief) {
-          throw new BadRequestException('Chỉ Kế toán trưởng hoặc Quản trị viên mới có quyền phê duyệt biên bản kiểm quỹ.');
-        }
-      }
-    }
+    await this.assertChiefAccountantOrAdmin(
+      actor,
+      'Chỉ Kế toán trưởng hoặc Quản trị viên mới có quyền phê duyệt biên bản kiểm quỹ.',
+    );
 
     return this.prisma.cashReconciliation.update({ where: { id }, data: {
       confirmedById: actor.id, confirmedAt: new Date(),
@@ -781,7 +795,7 @@ export class AccountingService {
   }
 
   async lockPeriod(input: { year: number; month: number; reason: string }, actor: { id: number; role: string }) {
-    if (actor.role !== 'ADMIN') throw new BadRequestException('Chỉ Admin được khóa kỳ kế toán.');
+    await this.assertChiefAccountantOrAdmin(actor, 'Chỉ Kế toán trưởng hoặc Quản trị viên mới có quyền khóa kỳ kế toán.');
     if (input.month < 1 || input.month > 12 || !input.reason?.trim()) throw new BadRequestException('Thông tin khóa kỳ không hợp lệ.');
     return this.prisma.accountingPeriodLock.create({ data: {
       year: input.year, month: input.month, reason: input.reason.trim(), lockedById: actor.id,

@@ -11,7 +11,7 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
   ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
   : 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
-const OUTPUT_DIR = path.resolve('Document');
+const OUTPUT_DIR = path.resolve('Document', 'User guide');
 const PDF_OUTPUT_PATH = path.join(OUTPUT_DIR, 'Flow.pdf');
 const PDF_V10_PATH = path.join(OUTPUT_DIR, 'Flow-v0.10.pdf');
 const TEMP_HTML_PATH = path.resolve('temp_flow_spec.html');

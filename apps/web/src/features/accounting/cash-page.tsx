@@ -212,7 +212,7 @@ export function AccountingCashPage() {
         reason: refundReason,
       })
       setMessage(
-        `Đã tạo yêu cầu hoàn tiền cho chứng từ ${selectedEntry.sourceCode}. Chờ Admin duyệt.`,
+        `Đã tạo yêu cầu hoàn tiền cho chứng từ ${selectedEntry.sourceCode}. Chờ Kế toán trưởng duyệt.`,
       )
       setIsRefundModalOpen(false)
       void loadData()
