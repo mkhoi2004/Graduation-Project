@@ -226,10 +226,22 @@
   }
 
   html {
-    /* Giữ 100% để trình duyệt phóng to/thu nhỏ theo % tuyến tính */
+    /* Mobile giữ 100%; Desktop/Laptop đặt 90% (14.4px) để zoom 100% trên Chrome hiển thị gọn như mức 90% */
     font-size: 100%;
     overflow-x: clip;
     @apply font-sans;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 90%;
+    }
+  }
+
+  @media print {
+    html {
+      font-size: 100%;
+    }
   }
 
   body {
