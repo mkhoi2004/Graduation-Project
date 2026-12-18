@@ -563,16 +563,19 @@ ${clinicalKnowledgeText}
 
       const patientCode = `${todayPrefix}${String(maxSequence + 1).padStart(4, '0')}`;
 
+      const parsedDob = dto.dateOfBirth ? new Date(dto.dateOfBirth) : new Date('1995-01-01');
+      const validDob = Number.isNaN(parsedDob.getTime()) ? new Date('1995-01-01') : parsedDob;
+
       patient = await this.prisma.patient.create({
         data: {
           code: patientCode,
           fullName,
           phone,
-          dateOfBirth: new Date(dto.dateOfBirth || '1995-01-01'),
+          dateOfBirth: validDob,
           gender: dto.gender || 'Khác',
           citizenId: dto.citizenId?.trim() || null,
           address: dto.address?.trim() || 'TP. Hồ Chí Minh',
-          note: `Đăng ký trực tuyến qua AI Portal. Giờ hẹn mong muốn: ${dto.appointmentDate || 'Hôm nay'} ${dto.appointmentTime || ''}`.trim(),
+          note: `Đăng ký trực tuyến qua AI Portal. Giờ hẹn mong muốn: ${dto.appointmentDate || 'Hôm nay'} ${dto.appointmentTime || ''}`.trim().slice(0, 1000),
         },
       });
     }
@@ -592,15 +595,17 @@ ${clinicalKnowledgeText}
 
     const priority = dto.priority === 'Ưu tiên' ? 'Ưu tiên' : 'Thường';
     const priorityReason = priority === 'Ưu tiên'
-      ? (dto.priorityReason?.trim() || 'AI Triage phát hiện triệu chứng đau buốt khẩn cấp từ đăng ký trực tuyến')
+      ? (dto.priorityReason?.trim() || 'AI Triage phát hiện triệu chứng đau buốt khẩn cấp từ đăng ký trực tuyến').slice(0, 500)
       : null;
+
+    const combinedSymptoms = `${symptoms}${dto.serviceName ? ` [Dịch vụ dự kiến: ${dto.serviceName}]` : ''}`.slice(0, 1000);
 
     const intake = await this.prisma.intake.create({
       data: {
         code: intakeCode,
         patientId: patient.id,
         doctorId: dto.doctorId ?? null,
-        symptoms: `${symptoms}${dto.serviceName ? ` [Dịch vụ dự kiến: ${dto.serviceName}]` : ''}`,
+        symptoms: combinedSymptoms,
         priority,
         priorityReason,
         status: 'DRAFT',
