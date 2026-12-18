@@ -1346,6 +1346,65 @@ async function main() {
     }
   }
 
+  // Seed December 2026 & January 2027 (Mon - Sat): CA_HANH_CHINH (08:00-17:30) + rotating CA_TOI (18:00-21:00) for 3 doctors
+  const caToiId = shiftMap.get('CA_TOI');
+  for (const { year, month, days } of [
+    { year: 2026, month: 12, days: 31 },
+    { year: 2027, month: 1, days: 31 },
+  ]) {
+    const monthStr = month < 10 ? `0${month}` : `${month}`;
+    for (let day = 1; day <= days; day++) {
+      const dayStr = day < 10 ? `0${day}` : `${day}`;
+      const date = new Date(`${year}-${monthStr}-${dayStr}T00:00:00.000Z`);
+      const dayOfWeek = date.getUTCDay();
+      if (dayOfWeek === 0) continue; // Skip Sunday
+
+      for (const empCode of allStaffCodes) {
+        const empId = employeeMap.get(empCode)!;
+        const doctorRoomId = empCode === 'NV-0006' ? 1 : empCode === 'NV-0007' ? 2 : empCode === 'NV-0008' ? 3 : null;
+
+        const existingDayShift = await prisma.shiftAssignment.findFirst({
+          where: { employeeId: empId, shiftId: caHanhChinhId, date },
+        });
+        if (!existingDayShift) {
+          await prisma.shiftAssignment.create({
+            data: {
+              employeeId: empId,
+              shiftId: caHanhChinhId,
+              date,
+              roomId: doctorRoomId,
+              note: 'Ca hành chính Thứ 2 - Thứ 7 theo giờ HR (08:00 - 17:30)',
+            },
+          });
+        }
+
+        // Rotating evening shift (18:00 - 21:00) for the 3 doctors
+        const worksEvening =
+          caToiId &&
+          ((empCode === 'NV-0006' && [1, 3, 5].includes(dayOfWeek)) ||
+            (empCode === 'NV-0007' && [2, 4, 6].includes(dayOfWeek)) ||
+            (empCode === 'NV-0008' && [1, 2, 3, 4, 5, 6].includes(dayOfWeek)));
+
+        if (worksEvening) {
+          const existingEveningShift = await prisma.shiftAssignment.findFirst({
+            where: { employeeId: empId, shiftId: caToiId, date },
+          });
+          if (!existingEveningShift) {
+            await prisma.shiftAssignment.create({
+              data: {
+                employeeId: empId,
+                shiftId: caToiId,
+                date,
+                roomId: doctorRoomId,
+                note: 'Ca tối phòng khám (18:00 - 21:00)',
+              },
+            });
+          }
+        }
+      }
+    }
+  }
+
   // 5. Service Incentives for Doctors and Receptionists (5% each independently)
   const completedExams = await prisma.doctorExamination.findMany({
     where: { status: 'COMPLETED' },

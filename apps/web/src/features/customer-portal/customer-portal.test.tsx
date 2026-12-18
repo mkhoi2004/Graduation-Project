@@ -126,7 +126,7 @@ describe('CustomerBookingPage (Cổng bệnh nhân & AI Assistant)', () => {
     await user.selectOptions(doctorSelect, '6');
 
     const timeSelect = screen.getByDisplayValue(/Ca sáng: 09:00 - 10:00/i);
-    await user.selectOptions(timeSelect, '17:30 - 19:30');
+    await user.selectOptions(timeSelect, '18:00 - 20:00');
 
     expect(await screen.findByText(/Ngoài giờ làm việc/i)).toBeInTheDocument();
 

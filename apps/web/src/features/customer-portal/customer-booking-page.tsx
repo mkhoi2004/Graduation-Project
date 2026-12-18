@@ -755,7 +755,7 @@ export function CustomerBookingPage() {
                       <option value="10:00 - 11:30">Ca sáng: 10:00 - 11:30</option>
                       <option value="13:30 - 15:00">Ca chiều: 13:30 - 15:00</option>
                       <option value="15:00 - 17:00">Ca chiều: 15:00 - 17:00</option>
-                      <option value="17:30 - 19:30">Ca tối: 17:30 - 19:30</option>
+                      <option value="18:00 - 20:00">Ca tối: 18:00 - 20:00</option>
                     </select>
                   </div>
 
