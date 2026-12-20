@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react'
+import { Boxes, ClipboardList, LayoutDashboard, LogOut, SlidersHorizontal } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { type AuthSession } from '@/lib/auth-session'
 import { useAuth } from '@/features/auth/auth-context'
@@ -8,6 +8,7 @@ const tabs = [
   { to: '/warehouse', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/warehouse/details', label: 'Chi tiết vật tư', icon: Boxes },
   { to: '/warehouse/transactions', label: 'Nhập / Xuất kho', icon: ClipboardList },
+  { to: '/warehouse/norms', label: 'Định mức dịch vụ', icon: SlidersHorizontal },
 ]
 
 export function WarehouseLayout({ session }: { session: AuthSession }) {

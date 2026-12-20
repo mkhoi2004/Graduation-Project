@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { WarehouseOverviewPage } from './warehouse-overview-page'
 import { WarehouseDetailsPage } from './warehouse-details-page'
 import { WarehouseTransactionsPage } from './warehouse-transactions-page'
+import { WarehouseNormsPage } from './warehouse-norms-page'
 import { WarehousePrintView } from './warehouse-print-view'
 import * as warehouseApi from './warehouse-api'
 import * as warehouseExcel from './warehouse-excel'
@@ -442,5 +443,97 @@ describe('Warehouse Feature Pages (Tab 1, Tab 2, Tab 3 & Print View)', () => {
     expect(warehouseApi.readVietnameseCurrency(0)).toBe('Không đồng')
     expect(warehouseApi.readVietnameseCurrency(10800000)).toBe('Mười triệu tám trăm nghìn đồng')
     expect(warehouseApi.readVietnameseCurrency(25000)).toBe('Hai mươi lăm nghìn đồng')
+  })
+
+  it('Tab 4 (WarehouseNormsPage) lists services, adds supply norm and saves', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(warehouseApi, 'fetchServiceNorms').mockResolvedValue({
+      services: [
+        {
+          id: 1,
+          code: 'filling',
+          name: 'Trám răng thẩm mỹ',
+          category: 'Nha khoa cơ bản',
+          price: 300000,
+          unit: '1 răng',
+          norms: [
+            {
+              id: 10,
+              supplyId: 1,
+              supplyCode: 'gloves-vglove',
+              supplyName: 'Găng tay cao su Vglove',
+              group: 'THUONG',
+              baseUnit: 'Cái',
+              defaultQuantity: 2,
+            },
+          ],
+        },
+      ],
+      supplies: [
+        {
+          id: 1,
+          code: 'gloves-vglove',
+          name: 'Găng tay cao su Vglove',
+          group: 'THUONG',
+          baseUnit: 'Cái',
+          inStock: 1000,
+        },
+        {
+          id: 2,
+          code: 'med-paracetamol',
+          name: 'Paracetamol 500mg',
+          group: 'THUOC_DON',
+          baseUnit: 'Viên',
+          inStock: 300,
+        },
+      ],
+    })
+    vi.spyOn(warehouseApi, 'saveServiceNorms').mockResolvedValue({
+      id: 1,
+      code: 'filling',
+      name: 'Trám răng thẩm mỹ',
+      category: 'Nha khoa cơ bản',
+      price: 300000,
+      unit: '1 răng',
+      norms: [
+        {
+          id: 10,
+          supplyId: 1,
+          supplyCode: 'gloves-vglove',
+          supplyName: 'Găng tay cao su Vglove',
+          group: 'THUONG',
+          baseUnit: 'Cái',
+          defaultQuantity: 2,
+        },
+        {
+          id: 11,
+          supplyId: 2,
+          supplyCode: 'med-paracetamol',
+          supplyName: 'Paracetamol 500mg',
+          group: 'THUOC_DON',
+          baseUnit: 'Viên',
+          defaultQuantity: 4,
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter>
+        <WarehouseNormsPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Găng tay cao su Vglove')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Chọn vật tư hoặc thuốc'), '2')
+    const qtyInput = screen.getByLabelText('Số lượng định mức mới')
+    await user.clear(qtyInput)
+    await user.type(qtyInput, '4')
+    await user.click(screen.getByRole('button', { name: /^thêm$/i }))
+    await user.click(screen.getByRole('button', { name: /lưu định mức dịch vụ/i }))
+
+    expect(warehouseApi.saveServiceNorms).toHaveBeenCalledWith(1, [
+      { supplyId: 1, defaultQuantity: 2 },
+      { supplyId: 2, defaultQuantity: 4 },
+    ])
   })
 })

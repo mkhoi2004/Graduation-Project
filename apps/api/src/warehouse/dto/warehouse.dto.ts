@@ -90,3 +90,12 @@ export class DisposeBatchDto {
 export class DeleteSupplyItemDto {
   @IsString() @IsNotEmpty() reason!: string;
 }
+
+export class ServiceNormItemDto {
+  @Type(() => Number) @IsInt() @Min(1) supplyId!: number;
+  @Type(() => Number) @IsInt() @Min(1) defaultQuantity!: number;
+}
+
+export class UpdateServiceNormsDto {
+  @IsArray() @ValidateNested({ each: true }) @Type(() => ServiceNormItemDto) items!: ServiceNormItemDto[];
+}

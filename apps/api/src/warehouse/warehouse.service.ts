@@ -1604,5 +1604,132 @@ export class WarehouseService {
       ledgers,
     };
   }
+
+  /**
+   * Lấy danh sách dịch vụ kèm định mức VTYT/Thuốc hiện tại và danh mục vật tư để cấu hình.
+   */
+  async getServiceNorms() {
+    const [services, supplies] = await Promise.all([
+      this.prisma.dentalService.findMany({
+        where: { isActive: true },
+        include: {
+          supplyNorms: {
+            include: { supply: true },
+            orderBy: { id: 'asc' },
+          },
+        },
+        orderBy: [{ category: 'asc' }, { id: 'asc' }],
+      }),
+      this.prisma.medicalSupply.findMany({
+        where: { isActive: true },
+        orderBy: [{ group: 'asc' }, { name: 'asc' }],
+      }),
+    ]);
+
+    return {
+      services: services.map((service) => ({
+        id: service.id,
+        code: service.code,
+        name: service.name,
+        category: service.category,
+        price: service.price,
+        unit: service.unit,
+        norms: service.supplyNorms
+          .filter((norm) => norm.supply.isActive)
+          .map((norm) => ({
+            id: norm.id,
+            supplyId: norm.supplyId,
+            supplyCode: norm.supply.code,
+            supplyName: norm.supply.name,
+            group: norm.supply.group,
+            baseUnit: norm.supply.baseUnit,
+            defaultQuantity: norm.defaultQuantity,
+          })),
+      })),
+      supplies: supplies.map((supply) => ({
+        id: supply.id,
+        code: supply.code,
+        name: supply.name,
+        group: supply.group,
+        baseUnit: supply.baseUnit,
+        inStock: supply.inStock,
+      })),
+    };
+  }
+
+  /**
+   * Cập nhật toàn bộ danh sách định mức VTYT/Thuốc cho một dịch vụ.
+   */
+  async updateServiceNorms(
+    serviceId: number,
+    dto: { items: Array<{ supplyId: number; defaultQuantity: number }> },
+  ) {
+    const service = await this.prisma.dentalService.findUnique({ where: { id: serviceId } });
+    if (!service || !service.isActive) {
+      throw new NotFoundException(`Không tìm thấy dịch vụ #${serviceId}.`);
+    }
+
+    const deduped = new Map<number, number>();
+    for (const item of dto.items) {
+      if (!Number.isInteger(item.defaultQuantity) || item.defaultQuantity < 1) {
+        throw new BadRequestException('Số lượng định mức phải là số nguyên >= 1.');
+      }
+      deduped.set(item.supplyId, item.defaultQuantity);
+    }
+
+    const supplyIds = [...deduped.keys()];
+    if (supplyIds.length > 0) {
+      const existingSupplies = await this.prisma.medicalSupply.findMany({
+        where: { id: { in: supplyIds }, isActive: true },
+        select: { id: true },
+      });
+      if (existingSupplies.length !== supplyIds.length) {
+        throw new BadRequestException('Có vật tư không tồn tại hoặc đã ngừng kinh doanh.');
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.serviceSupplyNorm.deleteMany({ where: { serviceId } });
+      for (const [supplyId, defaultQuantity] of deduped.entries()) {
+        await tx.serviceSupplyNorm.create({
+          data: {
+            serviceId,
+            supplyId,
+            defaultQuantity,
+          },
+        });
+      }
+    });
+
+    const updated = await this.prisma.dentalService.findUnique({
+      where: { id: serviceId },
+      include: {
+        supplyNorms: {
+          include: { supply: true },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+
+    return {
+      id: updated!.id,
+      code: updated!.code,
+      name: updated!.name,
+      category: updated!.category,
+      price: updated!.price,
+      unit: updated!.unit,
+      norms: updated!.supplyNorms
+        .filter((norm) => norm.supply.isActive)
+        .map((norm) => ({
+          id: norm.id,
+          supplyId: norm.supplyId,
+          supplyCode: norm.supply.code,
+          supplyName: norm.supply.name,
+          group: norm.supply.group,
+          baseUnit: norm.supply.baseUnit,
+          defaultQuantity: norm.defaultQuantity,
+        })),
+    };
+  }
 }
 

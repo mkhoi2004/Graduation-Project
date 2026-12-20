@@ -316,6 +316,51 @@ export const fetchDeletedBackups = () =>
     ledgers: any[]
   }>('/backup/deleted')
 
+export interface ServiceNormItem {
+  id?: number
+  supplyId: number
+  supplyCode: string
+  supplyName: string
+  group: string
+  baseUnit: string
+  defaultQuantity: number
+}
+
+export interface ServiceWithNorms {
+  id: number
+  code: string
+  name: string
+  category: string
+  price: number
+  unit: string
+  norms: ServiceNormItem[]
+}
+
+export interface ServiceNormCatalogItem {
+  id: number
+  code: string
+  name: string
+  group: string
+  baseUnit: string
+  inStock: number
+}
+
+export interface ServiceNormsResponse {
+  services: ServiceWithNorms[]
+  supplies: ServiceNormCatalogItem[]
+}
+
+export const fetchServiceNorms = () => request<ServiceNormsResponse>('/service-norms')
+
+export const saveServiceNorms = (
+  serviceId: number,
+  items: Array<{ supplyId: number; defaultQuantity: number }>,
+) =>
+  request<ServiceWithNorms>(`/service-norms/${serviceId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ items }),
+  })
+
 export function readVietnameseCurrency(amount: number): string {
   if (!amount || amount === 0) return 'Không đồng'
   const absAmount = Math.abs(Math.round(amount))

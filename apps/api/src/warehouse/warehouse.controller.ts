@@ -22,6 +22,7 @@ import {
   DisposeBatchDto,
   DocumentActionDto,
   UpdateDocumentDto,
+  UpdateServiceNormsDto,
 } from './dto/warehouse.dto.js';
 import { AuthenticatedWarehouseUser, WarehouseAccessGuard } from './warehouse.guard.js';
 import { WarehouseService } from './warehouse.service.js';
@@ -195,5 +196,20 @@ export class WarehouseController {
   @Get('backup/deleted')
   getDeletedBackups() {
     return this.service.getDeletedBackups();
+  }
+
+  @ApiOperation({ summary: 'Lấy danh sách dịch vụ kèm định mức VTYT/Thuốc và danh mục vật tư kho' })
+  @Get('service-norms')
+  getServiceNorms() {
+    return this.service.getServiceNorms();
+  }
+
+  @ApiOperation({ summary: 'Cập nhật định mức VTYT/Thuốc cho một dịch vụ' })
+  @Put('service-norms/:serviceId')
+  updateServiceNorms(
+    @Param('serviceId', ParseIntPipe) serviceId: number,
+    @Body() dto: UpdateServiceNormsDto,
+  ) {
+    return this.service.updateServiceNorms(serviceId, dto);
   }
 }

@@ -17,6 +17,7 @@ import { WarehouseLayout } from '@/features/warehouse/warehouse-layout'
 import { WarehouseOverviewPage } from '@/features/warehouse/warehouse-overview-page'
 import { WarehouseDetailsPage } from '@/features/warehouse/warehouse-details-page'
 import { WarehouseTransactionsPage } from '@/features/warehouse/warehouse-transactions-page'
+import { WarehouseNormsPage } from '@/features/warehouse/warehouse-norms-page'
 import { AccountingLayout } from '@/features/accounting/accounting-layout'
 import { AccountingOverviewPage } from '@/features/accounting/overview-page'
 import { AccountingCashPage } from '@/features/accounting/cash-page'
@@ -125,6 +126,7 @@ function AppRoutes() {
         <Route index element={<WarehouseOverviewPage />} />
         <Route path="details" element={<WarehouseDetailsPage />} />
         <Route path="transactions" element={<WarehouseTransactionsPage />} />
+        <Route path="norms" element={<WarehouseNormsPage />} />
       </Route>
       <Route path="/accounting" element={<ProtectedAccountingRoute />}>
         <Route index element={<AccountingOverviewPage />} />
