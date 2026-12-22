@@ -31,7 +31,7 @@ interface DoctorState {
   loading: boolean
   error: string | null
   isCancelModalOpen: boolean
-  activeStep: 1 | 2 | 3 | 4
+  activeStep: 1 | 2 | 3 | 4 | 'history'
 }
 
 type DoctorAction =
@@ -49,7 +49,7 @@ type DoctorAction =
   | { type: 'SET_QUEUE'; queue: QueuePatient[]; summary: DoctorQueueSummary }
   | { type: 'SET_CURRENT_EXAM'; exam: ExaminationDetail | null }
   | { type: 'SET_CANCEL_MODAL'; open: boolean }
-  | { type: 'SET_STEP'; step: 1 | 2 | 3 | 4 }
+  | { type: 'SET_STEP'; step: 1 | 2 | 3 | 4 | 'history' }
   | { type: 'SET_SUPPLIES_CATALOG'; catalog: MedicalSupplyCatalogItem[] }
 
 const initialState: DoctorState = {

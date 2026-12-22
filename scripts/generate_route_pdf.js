@@ -244,8 +244,8 @@ const htmlContent = `<!DOCTYPE html>
       <div class="sub-brand">TÀI LIỆU KỸ THUẬT: DANH MỤC ÁNH XẠ TOÀN BỘ ROUTE & URL SOURCE CODE HỆ THỐNG</div>
     </div>
     <div class="meta-box">
-      <strong>Phiên bản:</strong> v2.6 (Chính thức)<br>
-      <strong>Ngày ban hành:</strong> 27/11/2026<br>
+      <strong>Phiên bản:</strong> v0.17 (Chính thức)<br>
+      <strong>Ngày ban hành:</strong> 21/12/2026<br>
       <strong>Địa chỉ:</strong> 14/13/2 Văn Chung, P. Tân Bình, TP.HCM<br>
       <strong>Hotline:</strong> 0375391221
     </div>
@@ -282,11 +282,12 @@ const htmlContent = `<!DOCTYPE html>
   <table class="route-table">
     <thead>
       <tr>
-        <th style="width: 17%;">URL Trình Duyệt</th>
-        <th style="width: 22%;">Tên Màn Hình & Chức Năng</th>
-        <th style="width: 23%;">Tệp Source Code Frontend</th>
-        <th style="width: 11%;">Phân Quyền</th>
-        <th style="width: 27%;">API Backend & Source Code Xử Lý</th>
+        <th style="width: 13%;">URL Trình Duyệt</th>
+        <th style="width: 20%;">Tên Màn Hình & Chức Năng</th>
+        <th style="width: 18%;">Tệp Source Code Frontend</th>
+        <th style="width: 9%;">Phân Quyền</th>
+        <th style="width: 20%;">API Backend</th>
+        <th style="width: 20%;">File Backend Xử Lý</th>
       </tr>
     </thead>
     <tbody>
@@ -305,8 +306,13 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-public">Public</span></td>
         <td>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/auth/login</span><br>
-          <span class="badge badge-get">GET</span> <span class="api-chip">/api/auth/me</span><br>
-          <span class="src-chip">apps/api/src/auth/auth.controller.ts</span>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/auth/me</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/auth/auth.controller.ts</span> (<code>login()</code>, <code>getMe()</code>)<br>
+          <span class="src-chip">apps/api/src/auth/auth.service.ts</span> (<code>login()</code>, <code>getMe()</code>)<br>
+          <span class="src-chip">apps/api/src/auth/jwt-auth.guard.ts</span> (<code>canActivate()</code>)<br>
+          <span class="src-chip">apps/api/src/auth/password-hasher.ts</span> (<code>BcryptPasswordHasher</code>)
         </td>
       </tr>
       <tr>
@@ -327,26 +333,42 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/ai-assistant/services</span><br>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/ai-assistant/doctors</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/ai-assistant/chat</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/ai-assistant/book</span><br>
-          <span class="src-chip">apps/api/src/ai-assistant/ai-assistant.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/ai-assistant/book</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/ai-assistant/ai-assistant.controller.ts</span><br>
+          <span class="src-chip">apps/api/src/ai-assistant/ai-assistant.service.ts</span>
         </td>
       </tr>
       <tr>
         <td>
-          <span class="url-chip">/admin</span>
+          <span class="url-chip">/admin</span><br>
+          <span class="url-chip">/admin/users</span><br>
+          <span class="url-chip">/admin/system</span>
         </td>
         <td>
-          <strong>Trang Quản Trị Viên Hệ Thống</strong><br>
-          Khu vực điều hành tổng thể của Ban Giám đốc và IT Admin; giám sát tất cả module phòng khám.
+          <strong>Trang Quản Trị Viên IT (Admin)</strong><br>
+          Giám sát sức khỏe hệ thống, quản lý tài khoản/khóa mở user, reset mật khẩu và đồng bộ tri thức AI RAG.
         </td>
         <td>
-          <span class="src-chip">apps/web/src/features/auth/role-placeholder.tsx</span>
+          <span class="src-chip">apps/web/src/features/admin/admin-layout.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/admin/admin-overview-page.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/admin/admin-users-page.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/admin/admin-system-page.tsx</span>
         </td>
         <td><span class="badge badge-role-admin">ADMIN</span></td>
         <td>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/auth/me</span><br>
-          Toàn quyền gọi tất cả API của các module khác.<br>
-          <span class="src-chip">apps/api/src/auth/auth.controller.ts</span>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/users</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/users/:id/toggle-active</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/users/:id/reset-password</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/ai-assistant/sync-training</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/auth/auth.controller.ts</span> (<code>getMe()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>toggleUserActive()</code>, <code>resetUserPassword()</code>)<br>
+          <span class="src-chip">apps/api/src/ai-assistant/ai-assistant.controller.ts</span><br>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span>
         </td>
       </tr>
     </tbody>
@@ -362,11 +384,12 @@ const htmlContent = `<!DOCTYPE html>
   <table class="route-table">
     <thead>
       <tr>
-        <th style="width: 19%;">URL Trình Duyệt</th>
-        <th style="width: 21%;">Tên Màn Hình & Chức Năng</th>
-        <th style="width: 23%;">Tệp Source Code Frontend</th>
-        <th style="width: 10%;">Layout Cha</th>
-        <th style="width: 27%;">API Backend & Source Code Xử Lý</th>
+        <th style="width: 13%;">URL Trình Duyệt</th>
+        <th style="width: 20%;">Tên Màn Hình & Chức Năng</th>
+        <th style="width: 18%;">Tệp Source Code Frontend</th>
+        <th style="width: 9%;">Layout Cha</th>
+        <th style="width: 20%;">API Backend</th>
+        <th style="width: 20%;">File Backend Xử Lý</th>
       </tr>
     </thead>
     <tbody>
@@ -382,8 +405,11 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-rec">Reception</span></td>
         <td>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/reception/intakes</span><br>
-          <span class="badge badge-get">GET</span> <span class="api-chip">/api/reception/master-data</span><br>
-          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/reception/master-data</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>getIntakes()</code>, <code>getMasterData()</code>)<br>
+          <span class="src-chip">apps/api/src/reception/reception.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -402,6 +428,10 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-put">PUT</span> <span class="api-chip">/api/reception/patients/:code</span><br>
           <span class="badge badge-del">DEL</span> <span class="api-chip">/api/reception/patients/:code</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>getPatients()</code>, <code>createPatient()</code>, <code>updatePatient()</code>, <code>deletePatient()</code>)<br>
+          <span class="src-chip">apps/api/src/reception/reception.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/reception/intakes/new</span></td>
@@ -415,8 +445,11 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-rec">Reception</span></td>
         <td>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/reception/intakes</span><br>
-          <span class="badge badge-get">GET</span> <span class="api-chip">/api/reception/intakes</span><br>
-          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/reception/intakes</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>createIntake()</code>)<br>
+          <span class="src-chip">apps/api/src/reception/reception.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -430,8 +463,11 @@ const htmlContent = `<!DOCTYPE html>
         </td>
         <td><span class="badge badge-role-rec">Reception</span></td>
         <td>
-          <span class="badge badge-put">PUT</span> <span class="api-chip">/api/reception/intakes/:code/services</span><br>
-          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span>
+          <span class="badge badge-put">PUT</span> <span class="api-chip">/api/reception/intakes/:code/services</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>updateIntakeServices()</code>)<br>
+          <span class="src-chip">apps/api/src/reception/reception.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -447,31 +483,46 @@ const htmlContent = `<!DOCTYPE html>
         <td>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/reception/intakes/:code/pay-cash</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/payments/momo</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/payments/vnpay</span><br>
-          <span class="src-chip">apps/api/src/payments/payments.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/payments/vnpay</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>payCash()</code>)<br>
+          <span class="src-chip">apps/api/src/payments/payments.controller.ts</span> (<code>createMomoPayment()</code>, <code>createVnpayPayment()</code>)<br>
+          <span class="src-chip">apps/api/src/payments/payments.service.ts</span><br>
+          <span class="src-chip">apps/api/src/payments/momo.gateway.ts</span> · <span class="src-chip">momo-signature.ts</span><br>
+          <span class="src-chip">apps/api/src/payments/vnpay.gateway.ts</span> · <span class="src-chip">vnpay-signature.ts</span> · <span class="src-chip">payment.repository.ts</span>
         </td>
       </tr>
       <tr>
         <td><span class="url-chip">/reception/receipt</span></td>
         <td>
-          <strong>In Biên Lai & Cấp STT</strong><br>
-          Xem trước hóa đơn thu tiền, in phiếu tiếp nhận có mã vạch barcode và số thứ tự phòng khám, tự động lưu PDF vào Report/.
+          <strong>In Biên Lai, Sửa Nhanh & Cấp STT</strong><br>
+          Xem trước hóa đơn, sửa triệu chứng/phòng/ưu tiên khi vé còn WAITING, in phiếu có barcode & STT, lưu PDF vào Report/.
         </td>
         <td>
-          <span class="src-chip">apps/web/src/features/reception/receipt-page.tsx</span>
+          <span class="src-chip">apps/web/src/features/reception/receipt-page.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/reception/reception-print-view.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/reception/receipt-excel.ts</span><br>
+          <span class="src-chip">apps/web/src/lib/report-storage.ts</span>
         </td>
         <td><span class="badge badge-role-rec">Reception</span></td>
         <td>
+          <span class="badge badge-put">PATCH</span> <span class="api-chip">/api/reception/intakes/:code</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/reception/intakes/:code/print</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/reports/save</span><br>
-          <span class="src-chip">apps/api/src/reports/reports.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/reports/save</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>updateWaitingIntake()</code>, <code>printIntake()</code>)<br>
+          <span class="src-chip">apps/api/src/reception/reception.service.ts</span><br>
+          <span class="src-chip">apps/api/src/reports/reports.controller.ts</span> (<code>saveReport()</code>)<br>
+          <span class="src-chip">apps/api/src/reports/reports.service.ts</span>
         </td>
       </tr>
       <tr>
         <td><span class="url-chip">/reception/transfer</span></td>
         <td>
           <strong>Bàn Giao Phòng Khám</strong><br>
-          Xác nhận chuyển bệnh nhân vào phòng khám thực tế của Bác sĩ sau khi đã hoàn tất thủ tục tài chính.
+          Xác nhận chuyển bệnh nhân vào phòng khám thực tế của Bác sĩ sau khi đã hoàn tất thủ tục tài chính, hoặc hủy STT.
         </td>
         <td>
           <span class="src-chip">apps/web/src/features/reception/transfer-page.tsx</span>
@@ -480,6 +531,10 @@ const htmlContent = `<!DOCTYPE html>
         <td>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/reception/intakes/:code/transfer</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/reception/intakes/:code/cancel</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/reception/reception.controller.ts</span> (<code>transferIntake()</code>, <code>cancelIntake()</code>)<br>
+          <span class="src-chip">apps/api/src/reception/reception-queue.service.ts</span> (<code>Serializable</code>)
         </td>
       </tr>
     </tbody>
@@ -510,11 +565,12 @@ const htmlContent = `<!DOCTYPE html>
   <table class="route-table">
     <thead>
       <tr>
-        <th style="width: 17%;">URL Trình Duyệt</th>
-        <th style="width: 23%;">Bước Khám & Chức Năng</th>
-        <th style="width: 23%;">Tệp Source Code Frontend</th>
-        <th style="width: 10%;">Layout Cha</th>
-        <th style="width: 27%;">API Backend & Source Code Xử Lý</th>
+        <th style="width: 13%;">URL Trình Duyệt</th>
+        <th style="width: 20%;">Bước Khám & Chức Năng</th>
+        <th style="width: 18%;">Tệp Source Code Frontend</th>
+        <th style="width: 9%;">Layout Cha</th>
+        <th style="width: 20%;">API Backend</th>
+        <th style="width: 20%;">File Backend Xử Lý</th>
       </tr>
     </thead>
     <tbody>
@@ -525,7 +581,7 @@ const htmlContent = `<!DOCTYPE html>
         </td>
         <td>
           <strong>Bước 1: Hàng Đợi & Gọi Khám</strong><br>
-          Theo dõi hàng đợi bệnh nhân theo phòng khám, bấm Gọi STT tiếp theo, đánh dấu Vắng mặt.
+          Theo dõi hàng đợi bệnh nhân theo phòng khám, bấm Gọi STT tiếp theo, đánh dấu Vắng mặt hoặc Trả lại Tiếp nhận để sửa phiếu.
         </td>
         <td>
           <span class="src-chip">apps/web/src/features/doctor/steps/queue-step.tsx</span><br>
@@ -536,7 +592,12 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/doctor/queue</span><br>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/doctor/current</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/call-next</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/absent</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/absent</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/return-to-reception</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span> (<code>callNextPatient()</code>, <code>returnToReception()</code>)<br>
+          <span class="src-chip">apps/api/src/doctor/doctor-queue.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -550,8 +611,12 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-doc">Doctor</span></td>
         <td>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/doctor/supplies</span><br>
-          <span class="badge badge-put">PUT</span> <span class="api-chip">/api/doctor/examinations/:id/supplies</span><br>
-          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span>
+          <span class="badge badge-put">PUT</span> <span class="api-chip">/api/doctor/examinations/:id/supplies</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span> (<code>getSuppliesCatalog()</code>, <code>updateSupplies()</code>)<br>
+          <span class="src-chip">apps/api/src/doctor/doctor.service.ts</span><br>
+          <span class="src-chip">apps/api/src/doctor/stubs/warehouse-stub.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -560,7 +625,9 @@ const htmlContent = `<!DOCTYPE html>
           Bắt buộc nhập đủ 3 mục chuyên môn (Tóm tắt kết quả, Phương pháp điều trị, Hướng điều trị tiếp theo) trước khi sang Ghi sổ; hẹn ngày tái khám, xuất file PDF phiếu khám.
         </td>
         <td>
-          <span class="src-chip">apps/web/src/features/doctor/steps/summary-step.tsx</span>
+          <span class="src-chip">apps/web/src/features/doctor/steps/summary-step.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/doctor/doctor-print-view.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/doctor/summary-excel.ts</span>
         </td>
         <td><span class="badge badge-role-doc">Doctor</span></td>
         <td>
@@ -568,11 +635,16 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/print</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/reports/save</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span> (<code>updateResult()</code>, <code>recordPrintHistory()</code>)<br>
+          <span class="src-chip">apps/api/src/doctor/doctor.service.ts</span><br>
+          <span class="src-chip">apps/api/src/reports/reports.controller.ts</span> (<code>saveReport()</code>)
+        </td>
       </tr>
       <tr>
         <td>
-          <strong>Bước 4: Hoàn Thành Ca Khám</strong><br>
-          Ghi sổ ca khám hoàn tất, tự động trừ tồn kho thực tế và đẩy bút toán tài chính (Doanh thu & Chi phí) sang Kế toán.
+          <strong>Bước 4: Hoàn Thành & Mở Khóa Ca Khám</strong><br>
+          Ghi sổ ca khám hoàn tất (trừ kho FEFO & đẩy bút toán Kế toán); hỗ trợ hủy hoặc mở khóa ca khám (hoàn nhập kho RETURN_IN).
         </td>
         <td>
           <span class="src-chip">apps/web/src/features/doctor/steps/finish-step.tsx</span>
@@ -581,7 +653,13 @@ const htmlContent = `<!DOCTYPE html>
         <td>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/complete</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/cancel</span><br>
-          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/doctor/examinations/:id/unlock</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span> (<code>completeExamination()</code>, <code>unlockExamination()</code>)<br>
+          <span class="src-chip">apps/api/src/doctor/doctor.service.ts</span><br>
+          <span class="src-chip">apps/api/src/doctor/stubs/warehouse-stub.service.ts</span> (<code>RETURN_IN</code>)<br>
+          <span class="src-chip">apps/api/src/doctor/stubs/accounting-stub.service.ts</span>
         </td>
       </tr>
     </tbody>
@@ -597,11 +675,12 @@ const htmlContent = `<!DOCTYPE html>
   <table class="route-table">
     <thead>
       <tr>
-        <th style="width: 20%;">URL Trình Duyệt</th>
+        <th style="width: 13%;">URL Trình Duyệt</th>
         <th style="width: 20%;">Tên Màn Hình & Chức Năng</th>
-        <th style="width: 23%;">Tệp Source Code Frontend</th>
-        <th style="width: 10%;">Layout Cha</th>
-        <th style="width: 27%;">API Backend & Source Code Xử Lý</th>
+        <th style="width: 18%;">Tệp Source Code Frontend</th>
+        <th style="width: 9%;">Layout Cha</th>
+        <th style="width: 20%;">API Backend</th>
+        <th style="width: 20%;">File Backend Xử Lý</th>
       </tr>
     </thead>
     <tbody>
@@ -617,8 +696,11 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-wh">Warehouse</span></td>
         <td>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/warehouse/overview</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/warehouse/batches/:id/dispose</span><br>
-          <span class="src-chip">apps/api/src/warehouse/warehouse.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/warehouse/batches/:id/dispose</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.controller.ts</span> (<code>overview()</code>, <code>disposeBatch()</code>)<br>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -637,6 +719,11 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/warehouse/usage</span><br>
           <span class="badge badge-del">DEL</span> <span class="api-chip">/api/warehouse/items/:id</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.controller.ts</span> (<code>items()</code>, <code>createItem()</code>, <code>usage()</code>, <code>deleteItem()</code>)<br>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.service.ts</span><br>
+          <span class="src-chip">apps/api/src/warehouse/warehouse-domain.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/warehouse/transactions</span></td>
@@ -645,7 +732,9 @@ const htmlContent = `<!DOCTYPE html>
           Lập phiếu nhập kho MVT (chọn NCC, nhập số lô, đơn giá), lập phiếu xuất kho XVT, in phiếu kho, ghi sổ và hủy chứng từ nháp.
         </td>
         <td>
-          <span class="src-chip">apps/web/src/features/warehouse/warehouse-transactions-page.tsx</span>
+          <span class="src-chip">apps/web/src/features/warehouse/warehouse-transactions-page.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/warehouse/warehouse-print-view.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/warehouse/warehouse-excel.ts</span>
         </td>
         <td><span class="badge badge-role-wh">Warehouse</span></td>
         <td>
@@ -654,6 +743,29 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/warehouse/documents/issues</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/warehouse/documents/:id/post</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/warehouse/documents/:id/print</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.controller.ts</span> (<code>createReceipt()</code>, <code>createIssue()</code>, <code>post()</code>, <code>print()</code>)<br>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.service.ts</span> · <span class="src-chip">warehouse-domain.ts</span>
+        </td>
+      </tr>
+      <tr>
+        <td><span class="url-chip">/warehouse/norms</span></td>
+        <td>
+          <strong>Tab 4: Cài Đặt Định Mức Vật Tư</strong><br>
+          Thiết lập định mức vật tư tiêu hao chuẩn cho từng dịch vụ nha khoa để bác sĩ kê đơn nhanh và kiểm soát hao hụt.
+        </td>
+        <td>
+          <span class="src-chip">apps/web/src/features/warehouse/warehouse-norms-page.tsx</span>
+        </td>
+        <td><span class="badge badge-role-wh">Warehouse</span></td>
+        <td>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/warehouse/service-norms</span><br>
+          <span class="badge badge-put">PUT</span> <span class="api-chip">/api/warehouse/service-norms/:serviceId</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.controller.ts</span> (<code>getServiceNorms()</code>, <code>updateServiceNorms()</code>)<br>
+          <span class="src-chip">apps/api/src/warehouse/warehouse.service.ts</span>
         </td>
       </tr>
     </tbody>
@@ -669,11 +781,12 @@ const htmlContent = `<!DOCTYPE html>
   <table class="route-table">
     <thead>
       <tr>
-        <th style="width: 20%;">URL Trình Duyệt</th>
+        <th style="width: 13%;">URL Trình Duyệt</th>
         <th style="width: 20%;">Tên Màn Hình & Chức Năng</th>
-        <th style="width: 23%;">Tệp Source Code Frontend</th>
-        <th style="width: 10%;">Layout Cha</th>
-        <th style="width: 27%;">API Backend & Source Code Xử Lý</th>
+        <th style="width: 18%;">Tệp Source Code Frontend</th>
+        <th style="width: 9%;">Layout Cha</th>
+        <th style="width: 20%;">API Backend</th>
+        <th style="width: 20%;">File Backend Xử Lý</th>
       </tr>
     </thead>
     <tbody>
@@ -692,6 +805,10 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/accounting/losses</span><br>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/accounting/performance-details</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span> (<code>overview()</code>, <code>losses()</code>, <code>getPerformanceDetails()</code>)<br>
+          <span class="src-chip">apps/api/src/accounting/accounting.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/accounting/cash</span></td>
@@ -708,6 +825,10 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/expenses</span><br>
           <span class="badge badge-put">PUT</span> <span class="api-chip">/api/accounting/entries/:id/tax</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span> (<code>cash()</code>, <code>createExpense()</code>, <code>confirmTax()</code>)<br>
+          <span class="src-chip">apps/api/src/accounting/accounting.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/accounting/debts</span></td>
@@ -721,8 +842,12 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-acc">Accounting</span></td>
         <td>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/accounting/debts</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/debts/:id/payments</span><br>
-          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/debts/:id/payments</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span> (<code>debts()</code>, <code>payDebt()</code>)<br>
+          <span class="src-chip">apps/api/src/accounting/accounting.service.ts</span><br>
+          <span class="src-chip">apps/api/src/accounting/accounting-domain.ts</span>
         </td>
       </tr>
       <tr>
@@ -740,6 +865,10 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/accounting/pending-stock-documents</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/supplier-invoices</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span> (<code>getSupplierInvoices()</code>, <code>createInvoice()</code>)<br>
+          <span class="src-chip">apps/api/src/accounting/accounting.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/accounting/warehouse-receipts</span></td>
@@ -756,12 +885,16 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/warehouse-receipts/:id/approve</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/warehouse-receipts/:id/reject</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span> (<code>approveWarehouseReceipt()</code>, <code>rejectWarehouseReceipt()</code>)<br>
+          <span class="src-chip">apps/api/src/accounting/accounting.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/accounting/controls</span></td>
         <td>
           <strong>Tab 6: Kiểm Soát Nội Bộ & Khóa Sổ</strong><br>
-          Biên bản kiểm kê quỹ tiền mặt cuối ngày, phê duyệt hoàn tiền dịch vụ cho bệnh nhân hủy khám, Khóa sổ kế toán kỳ tháng.
+          Nhân viên kế toán lập biên bản kiểm kê/sai sót & đề xuất hoàn tiền; Kế toán trưởng phê duyệt hoàn tiền, đối soát và khóa sổ kỳ tháng.
         </td>
         <td>
           <span class="src-chip">apps/web/src/features/accounting/controls-page.tsx</span>
@@ -773,6 +906,11 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/accounting/refunds</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/refunds/:id/approve</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/accounting/period-locks</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/accounting/accounting.controller.ts</span> (<code>createReconciliation()</code>, <code>approveRefund()</code>, <code>lockPeriod()</code>)<br>
+          <span class="src-chip">apps/api/src/accounting/accounting.service.ts</span><br>
+          <span class="src-chip">apps/api/src/accounting/accounting-domain.ts</span>
         </td>
       </tr>
     </tbody>
@@ -803,11 +941,12 @@ const htmlContent = `<!DOCTYPE html>
   <table class="route-table">
     <thead>
       <tr>
-        <th style="width: 20%;">URL Trình Duyệt</th>
+        <th style="width: 13%;">URL Trình Duyệt</th>
         <th style="width: 20%;">Tên Màn Hình & Chức Năng</th>
-        <th style="width: 23%;">Tệp Source Code Frontend</th>
-        <th style="width: 10%;">Layout Cha</th>
-        <th style="width: 27%;">API Backend & Source Code Xử Lý</th>
+        <th style="width: 18%;">Tệp Source Code Frontend</th>
+        <th style="width: 9%;">Layout Cha</th>
+        <th style="width: 20%;">API Backend</th>
+        <th style="width: 20%;">File Backend Xử Lý</th>
       </tr>
     </thead>
     <tbody>
@@ -830,6 +969,10 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/employees</span><br>
           <span class="badge badge-put">PUT</span> <span class="api-chip">/api/hr/employees/:id</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>getOverview()</code>, <code>createEmployee()</code>, <code>updateEmployee()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/hr/access</span></td>
@@ -847,6 +990,11 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/roles</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/user-roles/:id/approve</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/users/:id/reset-password</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>createUserAccount()</code>, <code>approveRoleAssignment()</code>, <code>resetUserPassword()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.service.ts</span><br>
+          <span class="src-chip">apps/api/src/personnel/personnel-domain.ts</span>
         </td>
       </tr>
       <tr>
@@ -866,6 +1014,10 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/attendance/adjust</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/attendance/lock</span>
         </td>
+        <td>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>checkIn()</code>, <code>checkOut()</code>, <code>adjustAttendance()</code>, <code>lockAttendance()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.service.ts</span>
+        </td>
       </tr>
       <tr>
         <td><span class="url-chip">/hr/working-hours</span></td>
@@ -881,7 +1033,11 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/working-hours</span><br>
           <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/working-hours</span><br>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/shifts</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/shifts/generate-weekly</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/shift-assignments/generate-weekly</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>saveWorkingHoursConfig()</code>, <code>generateWeeklyShifts()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.service.ts</span>
         </td>
       </tr>
       <tr>
@@ -895,10 +1051,15 @@ const htmlContent = `<!DOCTYPE html>
         </td>
         <td><span class="badge badge-role-hr">Personnel</span></td>
         <td>
-          <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/payroll</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/payroll/generate</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/payroll/:id/approve</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/payroll/:id/lock</span>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/payrolls</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/payrolls</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/payrolls/:id/approve</span><br>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/payrolls/:id/lock</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>createPayroll()</code>, <code>approvePayroll()</code>, <code>lockPayroll()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.service.ts</span><br>
+          <span class="src-chip">apps/api/src/personnel/personnel-domain.ts</span>
         </td>
       </tr>
       <tr>
@@ -916,8 +1077,11 @@ const htmlContent = `<!DOCTYPE html>
         <td><span class="badge badge-role-hr">Personnel</span></td>
         <td>
           <span class="badge badge-get">GET</span> <span class="api-chip">/api/hr/incentives</span><br>
-          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/incentives/sync</span><br>
-          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span>
+          <span class="badge badge-post">POST</span> <span class="api-chip">/api/hr/incentives/sync</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/personnel/personnel.controller.ts</span> (<code>getServiceIncentives()</code>, <code>syncIncentives()</code>)<br>
+          <span class="src-chip">apps/api/src/personnel/personnel.service.ts</span>
         </td>
       </tr>
     </tbody>
@@ -972,7 +1136,7 @@ const htmlContent = `<!DOCTYPE html>
         </td>
         <td><span class="badge badge-role-admin">JWT Token</span></td>
         <td>
-          <span class="src-chip">apps/api/src/reports/reports.controller.ts</span><br>
+          <span class="src-chip">apps/api/src/reports/reports.controller.ts</span> (<code>saveReport()</code>, <code>listReports()</code>, <code>downloadReportFile()</code>)<br>
           <span class="src-chip">apps/api/src/reports/reports.service.ts</span>
         </td>
       </tr>
@@ -992,8 +1156,9 @@ const htmlContent = `<!DOCTYPE html>
         </td>
         <td><span class="badge badge-role-public">HMAC Sign</span></td>
         <td>
-          <span class="src-chip">apps/api/src/payments/payments.controller.ts</span><br>
-          <span class="src-chip">apps/api/src/payments/payments.service.ts</span>
+          <span class="src-chip">apps/api/src/payments/payments.controller.ts</span> (<code>receiveIpn()</code>, <code>getStatus()</code>)<br>
+          <span class="src-chip">apps/api/src/payments/payments.service.ts</span><br>
+          <span class="src-chip">apps/api/src/payments/momo.gateway.ts</span> · <span class="src-chip">momo-signature.ts</span>
         </td>
       </tr>
       <tr>
@@ -1012,8 +1177,8 @@ const htmlContent = `<!DOCTYPE html>
         </td>
         <td><span class="badge badge-role-public">HMAC-SHA512</span></td>
         <td>
-          <span class="src-chip">apps/api/src/payments/payments.controller.ts</span><br>
-          <span class="src-chip">apps/api/src/payments/vnpay.gateway.ts</span>
+          <span class="src-chip">apps/api/src/payments/payments.controller.ts</span> (<code>receiveVnpayIpnGet()</code>, <code>receiveVnpayIpnPost()</code>)<br>
+          <span class="src-chip">apps/api/src/payments/vnpay.gateway.ts</span> · <span class="src-chip">vnpay-signature.ts</span> · <span class="src-chip">payment.repository.ts</span>
         </td>
       </tr>
       <tr>
@@ -1025,8 +1190,8 @@ const htmlContent = `<!DOCTYPE html>
           <span class="badge badge-post">POST</span>
         </td>
         <td>
-          <strong>Quản Trị Tri Thức AI & Đồng Bộ Huấn Luyện</strong><br>
-          Thêm bộ câu hỏi - câu trả lời nha khoa mới và kích hoạt nạp bảng giá thời gian thực vào System Prompt cho Local LLM.
+          <strong>Quản Trị Tri Thức &amp; Đồng Bộ Bảng Giá</strong><br>
+          Thêm bộ câu hỏi - câu trả lời nha khoa mới và đồng bộ bảng giá dịch vụ thời gian thực.
         </td>
         <td><span class="badge badge-role-admin">JWT Token</span></td>
         <td>
@@ -1034,13 +1199,35 @@ const htmlContent = `<!DOCTYPE html>
           <span class="src-chip">apps/api/src/ai-assistant/ai-assistant.service.ts</span>
         </td>
       </tr>
+      <tr>
+        <td>
+          <span class="api-chip">JWT / Bcrypt / Guards</span><br>
+          <span class="api-chip">HMAC-SHA256 &amp; SHA512</span><br>
+          <span class="api-chip">Helmet / Throttler / Pipe</span>
+        </td>
+        <td>
+          <span class="badge badge-post">CORE</span>
+        </td>
+        <td>
+          <strong>Bảo Mật, Băm Mật Khẩu &amp; Ký Số Giao Dịch</strong><br>
+          Xác thực JWT Bearer, băm mật khẩu bcrypt (cost 12), ký &amp; đối soát HMAC (<code>timingSafeEqual</code>), chống Path Traversal (<code>../</code>), Helmet, Rate Limit &amp; ValidationPipe whitelist.
+        </td>
+        <td><span class="badge badge-role-admin">Security</span></td>
+        <td>
+          <span class="src-chip">apps/api/src/auth/jwt-auth.guard.ts</span> (<code>canActivate()</code>)<br>
+          <span class="src-chip">apps/api/src/auth/password-hasher.ts</span> (<code>BcryptPasswordHasher</code>)<br>
+          <span class="src-chip">apps/api/src/payments/momo-signature.ts</span> (<code>createMomoRequestSignature()</code>, <code>verifyMomoResultSignature()</code>)<br>
+          <span class="src-chip">apps/api/src/payments/vnpay-signature.ts</span> (<code>createVnpaySignature()</code>, <code>verifyVnpaySignature()</code>)<br>
+          <span class="src-chip">apps/api/src/app.setup.ts</span> (<code>configureApp()</code>) · <span class="src-chip">reports.service.ts</span> (<code>saveReport()</code>)
+        </td>
+      </tr>
     </tbody>
   </table>
 
   <!-- FOOTER SIGNATURE -->
   <div class="footer-note">
-    <div>DentalKhoi ERP Platform · Hệ thống Quản trị Phòng khám Nha khoa Toàn diện (DentalCare v2.0)</div>
-    <div>TP. Hồ Chí Minh, ngày 20 tháng 11 năm 2026 · Nhóm Phát Triển Công Nghệ Số DentalKhoi</div>
+    <div>DentalKhoi ERP Platform · Hệ thống Quản trị Phòng khám Nha khoa Toàn diện (DentalCare v0.17)</div>
+    <div>TP. Hồ Chí Minh, ngày 21 tháng 12 năm 2026 · Nhóm Phát Triển Công Nghệ Số DentalKhoi</div>
   </div>
 
 </body>

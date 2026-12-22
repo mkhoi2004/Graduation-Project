@@ -733,6 +733,86 @@ export class DoctorService {
   }
 
   /**
+   * Tra cứu lịch sử khám bệnh (EMR) các lần khám đã hoàn thành của bệnh nhân (ẩn toàn bộ giá vốn/doanh thu).
+   */
+  async getPatientMedicalHistory(patientCode: string, excludeExaminationId?: number) {
+    const normalizedCode = patientCode.trim();
+    const patient = await this.prisma.patient.findUnique({
+      where: { code: normalizedCode },
+    });
+
+    if (!patient) {
+      throw new NotFoundException(`Không tìm thấy hồ sơ bệnh nhân mã ${normalizedCode}.`);
+    }
+
+    const exams = await this.prisma.doctorExamination.findMany({
+      where: {
+        patientId: patient.id,
+        status: 'COMPLETED',
+        ...(excludeExaminationId ? { id: { not: excludeExaminationId } } : {}),
+      },
+      include: {
+        doctor: true,
+        room: true,
+        intake: {
+          include: {
+            services: {
+              include: { service: true },
+            },
+          },
+        },
+        result: true,
+        supplies: {
+          include: { supply: true },
+        },
+      },
+      orderBy: { completedAt: 'desc' },
+      take: 30,
+    });
+
+    return {
+      patient: {
+        code: patient.code,
+        fullName: patient.fullName,
+        dateOfBirth: patient.dateOfBirth.toISOString().split('T')[0],
+        gender: patient.gender,
+        phone: patient.phone,
+        note: patient.note ?? undefined,
+      },
+      items: exams.map((exam) => ({
+        id: exam.id,
+        code: exam.code,
+        startedAt: exam.startedAt.toISOString(),
+        completedAt: exam.completedAt?.toISOString() ?? null,
+        doctorName: exam.doctor.fullName,
+        roomName: exam.room.name,
+        symptoms: exam.intake.symptoms,
+        services: exam.intake.services.map((s) => ({
+          name: s.service.name,
+          quantity: s.quantity,
+          unit: s.service.unit ?? undefined,
+        })),
+        result: exam.result
+          ? {
+              summary: exam.result.summary,
+              treatmentMethod: exam.result.treatmentMethod,
+              treatmentOrientation: exam.result.treatmentOrientation,
+              nextAppointmentDate: exam.result.nextAppointmentDate
+                ? exam.result.nextAppointmentDate.toISOString().split('T')[0]
+                : undefined,
+            }
+          : undefined,
+        supplies: exam.supplies.map((s) => ({
+          supplyCode: s.supply.code,
+          supplyName: s.supply.name,
+          conversionUnitUsed: s.conversionUnitUsed,
+          quantityInBaseUnit: s.quantityInBaseUnit,
+        })),
+      })),
+    };
+  }
+
+  /**
    * Tra cứu các bản ghi đã xóa được sao lưu trong các bảng *Deleted của phân hệ Bác sĩ
    */
   async getDeletedBackups() {

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthenticatedDoctor, DoctorAccessGuard } from './doctor-access.guard.js';
@@ -64,6 +64,19 @@ export class DoctorController {
   @ApiOperation({ summary: 'Lấy chi tiết hồ sơ khám bệnh theo ID' })
   getExaminationById(@Param('id', ParseIntPipe) id: number) {
     return this.service.getExaminationById(id);
+  }
+
+  @Get('patients/:patientCode/history')
+  @ApiOperation({ summary: 'Tra cứu lịch sử khám bệnh (EMR) các lần trước của bệnh nhân' })
+  getPatientMedicalHistory(
+    @Param('patientCode') patientCode: string,
+    @Query('excludeExamId') excludeExamId?: string,
+  ) {
+    const parsedExclude = excludeExamId ? Number(excludeExamId) : undefined;
+    return this.service.getPatientMedicalHistory(
+      patientCode,
+      Number.isFinite(parsedExclude) ? parsedExclude : undefined,
+    );
   }
 
   @Put('examinations/:id/supplies')

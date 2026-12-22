@@ -4,6 +4,7 @@ import {
   DoorOpen,
   FileCheck2,
   FileText,
+  History,
   LogOut,
   Package,
   RefreshCw,
@@ -18,6 +19,7 @@ import { QueueStep } from './steps/queue-step'
 import { SuppliesStep } from './steps/supplies-step'
 import { SummaryStep } from './steps/summary-step'
 import { FinishStep } from './steps/finish-step'
+import { HistoryStep } from './steps/history-step'
 import { CancelModal } from './components/cancel-modal'
 import { AttendanceHeaderWidget } from '../personnel/attendance-header-widget'
 
@@ -120,7 +122,7 @@ function DoctorLayoutInner({ session, onLogout }: { session: AuthSession; onLogo
         >
           {steps.map(({ step, label, icon: Icon }) => {
             const isActive = activeStep === step
-            const isCompletedStep = activeStep > step || (currentExam && currentExam.status === 'COMPLETED')
+            const isCompletedStep = typeof activeStep === 'number' && (activeStep > step || (currentExam && currentExam.status === 'COMPLETED'))
             const isStep4Blocked =
               step === 4 &&
               currentExam !== null &&
@@ -153,6 +155,22 @@ function DoctorLayoutInner({ session, onLogout }: { session: AuthSession; onLogo
               </button>
             )
           })}
+
+          {/* Secondary EMR History Tab (separated from the 4-step workflow) */}
+          <div className="ml-auto flex items-center pl-2">
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'SET_STEP', step: 'history' })}
+              className={`flex shrink-0 items-center gap-2 border-b-2 px-4 py-4 text-sm font-bold transition ${
+                activeStep === 'history'
+                  ? 'border-[#6657e8] text-[#5546e8]'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <History className="size-4" />
+              <span>Lịch sử khám bệnh (EMR)</span>
+            </button>
+          </div>
         </nav>
       </div>
 
@@ -171,6 +189,7 @@ function DoctorLayoutInner({ session, onLogout }: { session: AuthSession; onLogo
             {activeStep === 2 && <SuppliesStep />}
             {activeStep === 3 && <SummaryStep />}
             {activeStep === 4 && <FinishStep />}
+            {activeStep === 'history' && <HistoryStep />}
           </>
         )}
       </main>

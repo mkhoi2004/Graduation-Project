@@ -8,6 +8,7 @@ import type {
   MedicalSupplyCatalogItem,
   SupplyUsageItem,
   MarkAbsentResponse,
+  PatientMedicalHistoryResponse,
 } from './doctor-types'
 
 const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
@@ -211,6 +212,26 @@ export async function unlockExaminationApi(
   }
   if (!response.ok) {
     throw new Error(payload.message ?? 'Không thể mở khóa hồ sơ.')
+  }
+  return payload
+}
+
+export async function fetchPatientMedicalHistory(
+  patientCode: string,
+  excludeExamId?: number,
+): Promise<PatientMedicalHistoryResponse> {
+  const query = excludeExamId ? `?excludeExamId=${excludeExamId}` : ''
+  const response = await fetch(
+    `${apiUrl}/doctor/patients/${encodeURIComponent(patientCode.trim())}/history${query}`,
+    {
+      headers: authorizedHeaders(),
+    },
+  )
+  const payload = (await response.json().catch(() => ({}))) as PatientMedicalHistoryResponse & {
+    message?: string
+  }
+  if (!response.ok) {
+    throw new Error(payload.message ?? 'Không thể tải lịch sử khám bệnh.')
   }
   return payload
 }

@@ -13,7 +13,7 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
 
 const OUTPUT_DIR = path.resolve('Document', 'User guide');
 const PDF_OUTPUT_PATH = path.join(OUTPUT_DIR, 'Flow.pdf');
-const PDF_V10_PATH = path.join(OUTPUT_DIR, 'Flow-v0.10.pdf');
+const PDF_V10_PATH = path.join(OUTPUT_DIR, 'Flow-v0.17.pdf');
 const TEMP_HTML_PATH = path.resolve('temp_flow_spec.html');
 
 if (!fs.existsSync(OUTPUT_DIR)) {
@@ -354,9 +354,9 @@ const htmlContent = `<!DOCTYPE html>
     <h1>TÀI LIỆU LUỒNG THỰC HIỆN CHUẨN THEO ROLE (STANDARD FLOW)</h1>
     <p>Hệ thống Quản lý Phòng khám Nha khoa tích hợp ERP &amp; Bảo mật EMR — DentalKhoi</p>
     <div class="meta">
-      <span>Phiên bản đồng bộ: <strong>v0.10</strong></span>
-      <span>Môi trường: React 19 + NestJS 12 + SQL Server + Ollama AI</span>
-      <span>Ngày cập nhật: 28/11/2026</span>
+      <span>Phiên bản đồng bộ: <strong>v0.17</strong></span>
+      <span>Môi trường: React 19 + NestJS 12 + SQL Server + Ollama qwen2.5:7b-instruct</span>
+      <span>Ngày cập nhật: 21/12/2026</span>
     </div>
   </div>
 

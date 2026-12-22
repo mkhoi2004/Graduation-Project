@@ -13,7 +13,7 @@ const CHROME_PATH = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Applicatio
 
 const OUTPUT_DIR = path.resolve('Document', 'User guide');
 const PDF_OUTPUT_PATH = path.join(OUTPUT_DIR, 'Quy_Trinh_Nguoc.pdf');
-const PDF_VERSION_PATH = path.join(OUTPUT_DIR, 'Quy_Trinh_Nguoc-v0.15.pdf');
+const PDF_VERSION_PATH = path.join(OUTPUT_DIR, 'Quy_Trinh_Nguoc-v0.17.pdf');
 const TEMP_HTML_PATH = path.resolve('temp_reverse_flow_spec.html');
 
 if (!fs.existsSync(OUTPUT_DIR)) {
@@ -235,8 +235,8 @@ const htmlContent = `<!DOCTYPE html>
       <p>Hệ thống Quản lý Phòng khám Nha khoa DentalKhoi — Hướng dẫn thao tác chi tiết theo từng phân hệ</p>
     </div>
     <div class="meta">
-      <div class="badge-ver">Phiên bản: v0.15</div><br />
-      <span>Đồng bộ với Route-v0.15 &amp; Phân quyền Kế toán trưởng</span>
+      <div class="badge-ver">Phiên bản: v0.17</div><br />
+      <span>Đồng bộ với Route-v0.17, Cài đặt định mức Kho &amp; Ollama AI</span>
     </div>
   </div>
 

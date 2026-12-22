@@ -140,3 +140,37 @@ export function hasCompleteClinicalResult(exam: ExaminationDetail | null): boole
       exam?.result?.treatmentOrientation?.trim(),
   )
 }
+
+export interface PatientMedicalHistoryItem {
+  id: number
+  code: string
+  startedAt: string
+  completedAt: string | null
+  doctorName: string
+  roomName: string
+  symptoms: string
+  services: Array<{
+    name: string
+    quantity: number
+    unit?: string
+  }>
+  result?: ExaminationResultDetail
+  supplies: Array<{
+    supplyCode: string
+    supplyName: string
+    conversionUnitUsed: string
+    quantityInBaseUnit: number
+  }>
+}
+
+export interface PatientMedicalHistoryResponse {
+  patient: {
+    code: string
+    fullName: string
+    dateOfBirth: string
+    gender: string
+    phone: string
+    note?: string
+  }
+  items: PatientMedicalHistoryItem[]
+}
