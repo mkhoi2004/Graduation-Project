@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Calendar, ClipboardList, History, Package, Search, Stethoscope, User } from 'lucide-react'
+import { Calendar, ClipboardList, History, Package, Stethoscope, User } from 'lucide-react'
 import { fetchPatientMedicalHistory } from '../doctor-api'
 import { useDoctor } from '../doctor-context'
 import type { PatientMedicalHistoryResponse } from '../doctor-types'
@@ -19,83 +19,58 @@ function formatDateTime(value?: string | null): string {
 
 export function HistoryStep() {
   const { currentExam } = useDoctor()
-  const [searchCode, setSearchCode] = useState(currentExam?.patient.code ?? '')
   const [historyData, setHistoryData] = useState<PatientMedicalHistoryResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function loadHistory(code: string, excludeId?: number) {
-    const trimmed = code.trim()
-    if (!trimmed) {
-      setHistoryData(null)
-      setError(null)
-      return
-    }
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await fetchPatientMedicalHistory(trimmed, excludeId)
-      setHistoryData(data)
-    } catch (err) {
-      setHistoryData(null)
-      setError(err instanceof Error ? err.message : 'Không thể tải lịch sử khám bệnh.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    if (currentExam?.patient.code) {
-      setSearchCode(currentExam.patient.code)
-      void loadHistory(currentExam.patient.code, currentExam.id)
+    let cancelled = false
+    async function loadCurrentPatientHistory() {
+      if (!currentExam?.patient.code) {
+        setHistoryData(null)
+        setError(null)
+        return
+      }
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await fetchPatientMedicalHistory(currentExam.patient.code, currentExam.id)
+        if (!cancelled) {
+          setHistoryData(data)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setHistoryData(null)
+          setError(err instanceof Error ? err.message : 'Không thể tải lịch sử khám bệnh.')
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+    void loadCurrentPatientHistory()
+    return () => {
+      cancelled = true
     }
   }, [currentExam?.id, currentExam?.patient.code])
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    const excludeId =
-      currentExam && searchCode.trim() === currentExam.patient.code ? currentExam.id : undefined
-    void loadHistory(searchCode, excludeId)
-  }
-
   return (
     <div className="space-y-6">
-      {/* Header & Search Bar */}
+      {/* Header Banner (Read-only for current patient only) */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-[#5546e8]">
-              <History className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Lịch sử khám bệnh điện tử (EMR)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Chỉ hiển thị cho Bác sĩ điều trị theo Luật 15/2023/QH15 &amp; Nghị định 13/2023/NĐ-CP.
-              </p>
-            </div>
+        <div className="flex items-start gap-3">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-[#5546e8]">
+            <History className="size-5" />
           </div>
-
-          <form onSubmit={handleSearchSubmit} className="flex w-full gap-2 md:w-auto">
-            <div className="relative flex-1 md:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchCode}
-                onChange={(e) => setSearchCode(e.target.value)}
-                placeholder="Nhập mã bệnh nhân (MBN...)"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 outline-none transition focus:border-[#5546e8] focus:bg-white"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading || !searchCode.trim()}
-              className="rounded-xl bg-[#5546e8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4638d1] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? 'Đang tải...' : 'Tra cứu'}
-            </button>
-          </form>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Lịch sử khám bệnh điện tử (EMR)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Chỉ hiển thị lịch sử các lần khám trước của bệnh nhân đang khám hiện tại (tuân thủ Luật 15/2023/QH15 &amp; Nghị định 13/2023/NĐ-CP).
+            </p>
+          </div>
         </div>
 
         {historyData?.patient && (
@@ -119,22 +94,29 @@ export function HistoryStep() {
         )}
       </div>
 
+      {/* Loading */}
+      {loading && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+          Đang tải lịch sử khám bệnh của bệnh nhân hiện tại...
+        </div>
+      )}
+
       {/* Error State */}
-      {error && (
+      {!loading && error && (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      {/* Empty State */}
-      {!loading && !error && !historyData && (
+      {/* Empty State when no active exam */}
+      {!loading && !error && !currentExam && (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          Hãy gọi một bệnh nhân ở <strong>Hàng đợi tiếp nhận</strong> hoặc nhập{' '}
-          <strong>Mã bệnh nhân (MBN...)</strong> để xem lịch sử các lần khám trước.
+          Chưa có ca khám nào đang mở. Vui lòng gọi bệnh nhân ở{' '}
+          <strong>Hàng đợi tiếp nhận</strong> để xem lịch sử khám bệnh (EMR) của bệnh nhân đó.
         </div>
       )}
 
-      {!loading && !error && historyData && historyData.items.length === 0 && (
+      {!loading && !error && currentExam && historyData && historyData.items.length === 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
           Bệnh nhân <strong>{historyData.patient.fullName}</strong> chưa có ca khám nào hoàn thành trước đó.
         </div>
@@ -168,7 +150,6 @@ export function HistoryStep() {
               </div>
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
-                {/* Left: Symptoms, Services & Supplies */}
                 <div className="space-y-3 text-sm">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
@@ -210,7 +191,6 @@ export function HistoryStep() {
                   )}
                 </div>
 
-                {/* Right: Clinical Result */}
                 <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-sm space-y-2.5">
                   <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#5546e8]">
                     <ClipboardList className="size-3.5" />

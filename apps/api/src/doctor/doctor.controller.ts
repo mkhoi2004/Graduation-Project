@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthenticatedDoctor, DoctorAccessGuard } from './doctor-access.guard.js';
@@ -67,15 +67,17 @@ export class DoctorController {
   }
 
   @Get('patients/:patientCode/history')
-  @ApiOperation({ summary: 'Tra cứu lịch sử khám bệnh (EMR) các lần trước của bệnh nhân' })
+  @ApiOperation({ summary: 'Tra cứu lịch sử khám bệnh (EMR) của bệnh nhân đang khám hiện tại' })
   getPatientMedicalHistory(
     @Param('patientCode') patientCode: string,
     @Query('excludeExamId') excludeExamId?: string,
+    @Req() req?: Request & { user?: AuthenticatedDoctor },
   ) {
     const parsedExclude = excludeExamId ? Number(excludeExamId) : undefined;
     return this.service.getPatientMedicalHistory(
       patientCode,
       Number.isFinite(parsedExclude) ? parsedExclude : undefined,
+      req?.user ? { doctorId: req.user.sub, role: req.user.role } : undefined,
     );
   }
 
@@ -142,12 +144,15 @@ export class DoctorController {
   }
 
   @Post('examinations/:id/unlock')
-  @ApiOperation({ summary: 'Mở khóa hồ sơ ca khám (Admin / Bác sĩ trưởng khoa)' })
+  @ApiOperation({ summary: 'Mở khóa hồ sơ ca khám (Chỉ Admin)' })
   unlockExamination(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UnlockExaminationDto,
     @Req() req: Request & { user?: AuthenticatedDoctor },
   ) {
+    if (req.user?.role && req.user.role !== 'ADMIN') {
+      throw new ForbiddenException('Bác sĩ không được phép mở khóa ca khám đã ghi sổ.');
+    }
     const actorId = req.user?.sub ?? 1;
     return this.service.unlockExamination(id, dto, actorId);
   }

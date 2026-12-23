@@ -6,23 +6,18 @@ import {
   FileCheck2,
   Lock,
   Printer,
-  Unlock,
 } from 'lucide-react'
-import { completeExaminationApi, fetchExaminationById, recordPrintHistoryApi, unlockExaminationApi } from '../doctor-api'
+import { completeExaminationApi, fetchExaminationById, recordPrintHistoryApi } from '../doctor-api'
 import { useDoctor } from '../doctor-context'
 import { hasCompleteClinicalResult } from '../doctor-types'
 import { PatientBanner } from '../components/patient-banner'
-import { PageTitle, inputClass, labelClass } from '../../reception/reception-ui'
-import { getSession } from '@/lib/auth-session'
+import { PageTitle } from '../../reception/reception-ui'
 import { DoctorPrintView } from '../doctor-print-view'
 import { downloadSummaryWorkbook } from '../summary-excel'
 
 export function FinishStep() {
   const { currentExam, dispatch, refreshAll } = useDoctor()
   const [completing, setCompleting] = useState(false)
-  const [unlocking, setUnlocking] = useState(false)
-  const [showUnlockModal, setShowUnlockModal] = useState(false)
-  const [unlockReason, setUnlockReason] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [showPrintModal, setShowPrintModal] = useState(false)
@@ -38,9 +33,6 @@ export function FinishStep() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
-
-  const session = getSession()
-  const isAdmin = session?.user.roleName === 'ADMIN' || session?.user.roleName === 'QUAN_TRI'
 
   if (!currentExam) {
     return (
@@ -80,27 +72,6 @@ export function FinishStep() {
       setErrorMessage(err.message ?? 'Không thể ghi sổ hoàn thành ca khám.')
     } finally {
       setCompleting(false)
-    }
-  }
-
-  const handleUnlock = async () => {
-    if (!unlockReason.trim()) {
-      setErrorMessage('Bắt buộc phải nhập lý do khi mở khóa hồ sơ.')
-      return
-    }
-
-    try {
-      setUnlocking(true)
-      setErrorMessage(null)
-      await unlockExaminationApi(currentExam.id, unlockReason.trim())
-      setShowUnlockModal(false)
-      setUnlockReason('')
-      await refreshAll()
-      setSuccessMessage('Đã mở khóa hồ sơ thành công!')
-    } catch (err: any) {
-      setErrorMessage(err.message ?? 'Không thể mở khóa hồ sơ.')
-    } finally {
-      setUnlocking(false)
     }
   }
 
@@ -182,17 +153,6 @@ export function FinishStep() {
               >
                 <FileCheck2 className="size-4" />
                 {completing ? 'Đang ghi sổ...' : 'Ghi sổ (Hoàn thành ca khám)'}
-              </button>
-            )}
-
-            {isFinished && currentExam.isLocked && isAdmin && (
-              <button
-                type="button"
-                onClick={() => setShowUnlockModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-              >
-                <Unlock className="size-3.5" />
-                Mở khóa hồ sơ (Admin)
               </button>
             )}
           </div>
@@ -372,50 +332,6 @@ export function FinishStep() {
           </div>
         </div>
       </div>
-
-      {/* Unlock Examination Modal for Admin */}
-      {showUnlockModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-            <h3 className="font-bold text-slate-900 text-base mb-1">
-              Mở khóa hồ sơ ca khám #{currentExam.code}
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Thao tác này dành riêng cho Admin / Bác sĩ trưởng khoa. Hành động sẽ được ghi nhận vào nhật ký kiểm toán hệ thống.
-            </p>
-
-            <div className="mb-4">
-              <label className={labelClass}>Lý do mở khóa <span className="text-red-500">*</span></label>
-              <textarea
-                rows={3}
-                value={unlockReason}
-                onChange={(e) => setUnlockReason(e.target.value)}
-                placeholder="Ví dụ: Bác sĩ yêu cầu bổ sung thông tin theo chỉ định của hội đồng chuyên môn..."
-                className={inputClass + ' h-auto py-2.5 resize-none'}
-                autoFocus
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
-              <button
-                type="button"
-                onClick={() => setShowUnlockModal(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                disabled={unlocking || !unlockReason.trim()}
-                onClick={handleUnlock}
-                className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
-              >
-                {unlocking ? 'Đang mở khóa...' : 'Xác nhận Mở khóa'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal in kết quả khám (PDF) */}
       {showPrintModal && examForPrint && (

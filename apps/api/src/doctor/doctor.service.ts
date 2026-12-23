@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../infrastructure/database/prisma.service.js';
 import { WarehouseServiceStub } from './stubs/warehouse-stub.service.js';
 import { AccountingServiceStub } from './stubs/accounting-stub.service.js';
@@ -733,9 +733,13 @@ export class DoctorService {
   }
 
   /**
-   * Tra cứu lịch sử khám bệnh (EMR) các lần khám đã hoàn thành của bệnh nhân (ẩn toàn bộ giá vốn/doanh thu).
+   * Tra cứu lịch sử khám bệnh (EMR) các lần khám đã hoàn thành của bệnh nhân đang khám hiện tại (ẩn giá vốn/doanh thu).
    */
-  async getPatientMedicalHistory(patientCode: string, excludeExaminationId?: number) {
+  async getPatientMedicalHistory(
+    patientCode: string,
+    excludeExaminationId?: number,
+    actor?: { doctorId: number; role: string },
+  ) {
     const normalizedCode = patientCode.trim();
     const patient = await this.prisma.patient.findUnique({
       where: { code: normalizedCode },
@@ -743,6 +747,21 @@ export class DoctorService {
 
     if (!patient) {
       throw new NotFoundException(`Không tìm thấy hồ sơ bệnh nhân mã ${normalizedCode}.`);
+    }
+
+    if (actor && actor.role !== 'ADMIN') {
+      const activeExam = await this.prisma.doctorExamination.findFirst({
+        where: {
+          patientId: patient.id,
+          doctorId: actor.doctorId,
+          status: 'IN_PROGRESS',
+        },
+      });
+      if (!activeExam) {
+        throw new ForbiddenException(
+          'Bác sĩ chỉ được xem lịch sử khám bệnh (EMR) của bệnh nhân đang khám hiện tại.',
+        );
+      }
     }
 
     const exams = await this.prisma.doctorExamination.findMany({

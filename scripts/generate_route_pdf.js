@@ -244,8 +244,8 @@ const htmlContent = `<!DOCTYPE html>
       <div class="sub-brand">TÀI LIỆU KỸ THUẬT: DANH MỤC ÁNH XẠ TOÀN BỘ ROUTE & URL SOURCE CODE HỆ THỐNG</div>
     </div>
     <div class="meta-box">
-      <strong>Phiên bản:</strong> v0.17 (Chính thức)<br>
-      <strong>Ngày ban hành:</strong> 21/12/2026<br>
+      <strong>Phiên bản:</strong> v0.18 (Chính thức)<br>
+      <strong>Ngày ban hành:</strong> 22/12/2026<br>
       <strong>Địa chỉ:</strong> 14/13/2 Văn Chung, P. Tân Bình, TP.HCM<br>
       <strong>Hotline:</strong> 0375391221
     </div>
@@ -575,9 +575,9 @@ const htmlContent = `<!DOCTYPE html>
     </thead>
     <tbody>
       <tr>
-        <td rowspan="4">
+        <td rowspan="5">
           <span class="url-chip">/doctor</span><br>
-          <small style="color:#64748b;">(4-Step Examination Wizard)</small>
+          <small style="color:#64748b;">(4-Step Examination Wizard + EMR History)</small>
         </td>
         <td>
           <strong>Bước 1: Hàng Đợi & Gọi Khám</strong><br>
@@ -660,6 +660,24 @@ const htmlContent = `<!DOCTYPE html>
           <span class="src-chip">apps/api/src/doctor/doctor.service.ts</span><br>
           <span class="src-chip">apps/api/src/doctor/stubs/warehouse-stub.service.ts</span> (<code>RETURN_IN</code>)<br>
           <span class="src-chip">apps/api/src/doctor/stubs/accounting-stub.service.ts</span>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <strong>Tab Phụ: Lịch Sử Khám Bệnh (EMR)</strong><br>
+          Tra cứu toàn bộ các lần khám đã hoàn thành (COMPLETED) trước đó của bệnh nhân (triệu chứng, dịch vụ, kết luận 3 mục, vật tư tiêu hao; ẩn giá vốn).
+        </td>
+        <td>
+          <span class="src-chip">apps/web/src/features/doctor/steps/history-step.tsx</span><br>
+          <span class="src-chip">apps/web/src/features/doctor/doctor-layout.tsx</span>
+        </td>
+        <td><span class="badge badge-role-doc">Doctor</span></td>
+        <td>
+          <span class="badge badge-get">GET</span> <span class="api-chip">/api/doctor/patients/:patientCode/history</span>
+        </td>
+        <td>
+          <span class="src-chip">apps/api/src/doctor/doctor.controller.ts</span> (<code>getPatientMedicalHistory()</code>)<br>
+          <span class="src-chip">apps/api/src/doctor/doctor.service.ts</span> (<code>getPatientMedicalHistory()</code>)
         </td>
       </tr>
     </tbody>
@@ -1226,8 +1244,8 @@ const htmlContent = `<!DOCTYPE html>
 
   <!-- FOOTER SIGNATURE -->
   <div class="footer-note">
-    <div>DentalKhoi ERP Platform · Hệ thống Quản trị Phòng khám Nha khoa Toàn diện (DentalCare v0.17)</div>
-    <div>TP. Hồ Chí Minh, ngày 21 tháng 12 năm 2026 · Nhóm Phát Triển Công Nghệ Số DentalKhoi</div>
+    <div>DentalKhoi ERP Platform · Hệ thống Quản trị Phòng khám Nha khoa Toàn diện (DentalCare v0.18)</div>
+    <div>TP. Hồ Chí Minh, ngày 22 tháng 12 năm 2026 · Nhóm Phát Triển Công Nghệ Số DentalKhoi</div>
   </div>
 
 </body>
